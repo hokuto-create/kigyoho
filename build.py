@@ -50,39 +50,89 @@ def load(sub):
     return lessons
 
 
+# ---------- PDF（回ごと。iPad のノートアプリに読み込み、Apple Pencil で書き込む用） ----------
+# 見た目はサイトと同じ（生成りの紙・紺の表紙と § の透かし・金のアクセント・明朝の見出し）。
+# 書き込みやすいように、問題の行は白に近い紙（--card）、答えは薄い生成り＋左に細い赤の線、□は白。
+# フォントはサイトと同じ Google Fonts（Shippori Mincho・Cormorant Garamond）を印刷のときに読み込む。
+PDF_FONTS = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700'
+             '&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap">')
+
 CSS = """
-@page { size: A4; margin: 14mm 12mm 14mm 12mm;
-  @bottom-center { content: counter(page); } }
-body { font-family: 'Noto Sans CJK JP'; font-size: 10.5pt; color: #222; }
-h1.title { font-size: 17pt; margin: 0 0 2mm; letter-spacing: .05em; }
-.sub { font-size: 9pt; color: #777; margin-bottom: 5mm; }
-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-thead th { background: #2f4a6d; color: #fff; font-weight: 500; font-size: 9pt;
-  padding: 2mm 1.5mm; }
-td { border-bottom: .3mm solid #c8ced6; padding: 2.2mm 1.5mm; vertical-align: top; }
+:root { --serif: "Shippori Mincho", "Noto Serif CJK JP", serif; --en: "Cormorant Garamond", "Noto Serif CJK JP", serif;
+  --sans: "Noto Sans CJK JP", sans-serif; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-variant-numeric: lining-nums; }
+body { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 10.5pt; color: #1d2943; }
+/* 表紙（1ページ目の上。紺の帯・右上に § の透かし・下端に金の細線） */
+.cv { position: relative; overflow: hidden; display: flex; align-items: flex-end; justify-content: space-between; gap: 6mm;
+  padding: 5.5mm 7mm 6mm; border-radius: 4mm; color: #f6efdf;
+  background: radial-gradient(120% 140% at 100% 0%, rgba(62, 86, 145, .55) 0%, rgba(62, 86, 145, 0) 60%),
+    linear-gradient(165deg, #22305a 0%, #1a2546 55%, #131b35 100%); }
+.cv::after { content: "§"; position: absolute; right: -3mm; top: -17mm; font-family: var(--en); font-size: 118pt; line-height: 1;
+  color: rgba(220, 192, 138, .09); }
+.cv::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: .35mm;
+  background: linear-gradient(90deg, rgba(220, 192, 138, 0), rgba(220, 192, 138, .85) 50%, rgba(220, 192, 138, 0)); }
+.cv > div { position: relative; z-index: 1; }
+.eb { font-family: var(--en); font-style: italic; font-weight: 500; font-size: 10.5pt; letter-spacing: .14em; color: #dcc08a; }
+.ttl { margin: 1.2mm 0 1mm; font-size: 19pt; font-weight: 700; letter-spacing: .06em; line-height: 1.3; color: #f8f2e4; }
+.ttl em { font-family: var(--en); font-style: italic; font-weight: 500; font-size: 1.15em; letter-spacing: 0; margin-right: .06em;
+  color: #dcc08a; }
+.lead { font-family: var(--sans); font-size: 7.5pt; letter-spacing: .24em; color: rgba(246, 239, 223, .78); }
+.cvr { display: flex; align-items: center; gap: 4mm; }
+.cvr .ln { font-family: var(--en); font-weight: 600; font-size: 30pt; line-height: 1; color: #dcc08a;
+  padding-right: 4mm; border-right: .3mm solid rgba(220, 192, 138, .45); }
+.cvr .lname { display: block; font-size: 14pt; font-weight: 700; letter-spacing: .06em; color: #f8f2e4; white-space: nowrap; }
+.cvr .n { display: block; margin-top: .6mm; font-family: var(--sans); font-size: 8pt; color: rgba(246, 239, 223, .82); }
+.sub { margin: 3mm 1mm 3.5mm; font-family: var(--sans); font-size: 8pt; color: #6b7080; }
+/* 表（列：チェック□□□・No・頁・問題・答え） */
+table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+thead th { background: #1b2644; color: #f6efdf; font-family: var(--sans); font-weight: 500; font-size: 8pt; letter-spacing: .14em;
+  padding: 2mm 1.5mm; border-bottom: .5mm solid #dcc08a; }
+thead th:first-child { border-top-left-radius: 2mm; }
+thead th:last-child { border-top-right-radius: 2mm; }
+td { background: #fffdf9; border-bottom: .3mm solid #e9e2d4; padding: 2.4mm 1.8mm; vertical-align: top; }
+/* セルの間に細い隙間（紙の色の線）が見えないように、右隣へ同じ色を少しはみ出させる */
+thead th:not(:last-child) { box-shadow: .3mm 0 0 #1b2644; }
+td:not(:last-child) { box-shadow: .3mm 0 0 #fffdf9; }
+td:first-child { border-left: .3mm solid #e9e2d4; }
+td:last-child { border-right: .3mm solid #e9e2d4; }
 tr { break-inside: avoid; }
 /* 見出しと直後の問題を同じ tbody にまとめ、見出しだけがページ末尾に残らないようにする */
 tbody.keep { break-inside: avoid; }
-td.no { text-align: center; font-weight: 700; color: #2f4a6d; white-space: nowrap; }
-td.no .adv { display: block; margin-top: 1mm; }
+td.chk { text-align: center; white-space: nowrap; padding-top: 2.7mm; }
+.box { display: inline-block; width: 4.2mm; height: 4.2mm; box-sizing: border-box; border: .35mm solid #bdb5a6;
+  border-radius: 1mm; background: #fff; margin: 0 .45mm; }
+td.no { text-align: center; white-space: nowrap; font-family: var(--en); font-weight: 600; font-size: 13pt; line-height: 1.15;
+  color: #1b2644; }
+td.no .adv { display: block; margin-top: 1.2mm; }
 .adv { display: inline-block; white-space: nowrap; }
-.adv span { display: inline-block; width: 3.8mm; height: 3.8mm; line-height: 3.8mm;
-  border-radius: 50%; background: #111; color: #fff; font-size: 6.8pt; font-weight: 700;
-  text-align: center; margin: 0 .15mm; }
-td.pg { color: #888; font-size: 9pt; }
-td.ans { border-left: .3mm dashed #c8ced6; color: #c0392b; height: 13mm; font-size: 9pt; line-height: 1.55; }
-td.ans b { color: #a31515; }
-td.chk { text-align: center; white-space: nowrap; }
-.box { display: inline-block; width: 4mm; height: 4mm; border: .3mm solid #888;
-  margin: 0 .6mm; border-radius: .6mm; }
-tr.h1 td { background: #e8edf3; font-weight: 700; font-size: 12pt;
-  color: #2f4a6d; padding: 2mm 2mm; border-bottom: none; }
-tr.h2 td { font-weight: 700; color: #2f4a6d; padding: 3mm 2mm 1.5mm;
-  border-bottom: .5mm solid #2f4a6d; }
+.adv span { display: inline-block; width: 3.8mm; height: 3.8mm; line-height: 3.8mm; border-radius: 50%; background: #1b2644;
+  color: #f6efdf; font-family: var(--sans); font-size: 6.6pt; font-weight: 700; text-align: center; margin: 0 .15mm; }
+td.pg { font-family: var(--en); font-weight: 500; font-size: 9.5pt; color: #6b7080; white-space: nowrap; padding-top: 2.8mm; }
+td.q { font-weight: 700; line-height: 1.7; letter-spacing: .02em; }
+td.ans { background: #fbf6ef; border-left: .5mm solid rgba(179, 51, 42, .4); color: #b3332a; height: 13mm;
+  font-size: 9pt; line-height: 1.75; letter-spacing: .01em; }
+td.ans b { color: #8e1f17; font-weight: 700; background: linear-gradient(transparent 62%, rgba(240, 196, 92, .38) 62%); }
+/* 編・章（番号は濃い金）と節 */
+tr.h1 td { padding: 4.2mm 2.5mm 2.2mm; font-size: 12.5pt; font-weight: 700; letter-spacing: .05em; color: #1d2943;
+  border-bottom: .5mm solid #dcc08a; }
+tr.h1 .tn { color: #7d5f30; }
+tr.h2 td { padding: 3.2mm 2.5mm 1.8mm; font-size: 10.5pt; font-weight: 700; letter-spacing: .04em; color: #1b2644; }
+tr.h2 td::before { content: ""; display: inline-block; width: 1mm; height: 3.6mm; margin-right: 2mm; border-radius: .5mm;
+  background: linear-gradient(180deg, #e7cd94, #b38a4b); vertical-align: -.6mm; }
 """
 
 
 ADV_MARK = '<span class="adv"><span>上</span><span>級</span></span>'
+
+
+def lesson_no(name):
+    """「第3回」→ 03（入口ページ・PDF の表紙の金の数字）"""
+    num = re.search(r"\d+", name)
+    return f"{int(num.group()):02d}" if num else "·"
+
+
+def css_str(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def render(sub, name, data, start=0):
@@ -91,12 +141,14 @@ def render(sub, name, data, start=0):
     bodies, pending = [], []
     for r in data:
         if r[0] in ("h1", "h2"):
-            pending.append(f'<tr class="{r[0]}"><td colspan="5">{html.escape(r[1])}</td></tr>')
+            num, sp, rest = r[1].partition("　")  # 「第1章　…」の「第1章」は濃い金
+            t = f'<span class="tn">{html.escape(num)}</span>{sp}{html.escape(rest)}' if sp and r[0] == "h1" else html.escape(r[1])
+            pending.append(f'<tr class="{r[0]}"><td colspan="5">{t}</td></tr>')
         else:
             n, pg, q, a, adv = r
             mark = ADV_MARK if adv else ""
             tr = (f'<tr><td class="chk"><span class="box"></span><span class="box"></span><span class="box"></span></td><td class="no">{n}{mark}</td><td class="pg">{pg}</td>'
-                  f'<td>{html.escape(q)}</td><td class="ans">{a}</td>'
+                  f'<td class="q">{html.escape(q)}</td><td class="ans">{a}</td>'
                   '</tr>')
             if pending:
                 bodies.append('<tbody class="keep">' + "".join(pending) + tr + '</tbody>')
@@ -105,9 +157,20 @@ def render(sub, name, data, start=0):
                 bodies.append('<tbody>' + tr + '</tbody>')
     if pending:
         bodies.append('<tbody>' + "".join(pending) + '</tbody>')
-    return f"""<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><style>{CSS}
-html {{ counter-reset: page {start}; }}</style></head><body>
-<h1 class="title">{sub["name"]}　web確認問題　{html.escape(name)}</h1>
+    nq = sum(1 for r in data if r[0] not in ("h1", "h2"))
+    # ページの紙の色・2ページ目からの右上の見出し・下のページ番号（通し番号）
+    page_css = (f'@page {{ size: A4; margin: 15mm 12mm 14mm 12mm; background: #f7f2e8;\n'
+                f'  @top-right {{ content: {css_str(sub["name"] + " web確認問題　" + name)}; font-family: var(--serif);'
+                ' font-size: 7.5pt; letter-spacing: .12em; color: #7d5f30; }\n'
+                '  @bottom-center { content: "— " counter(page) " —"; font-family: "Cormorant Garamond", serif;'
+                ' font-size: 10pt; letter-spacing: .2em; color: #7d5f30; } }\n'
+                '@page :first { @top-right { content: none; } }\n'
+                f'html {{ counter-reset: page {start}; }}')
+    return f"""<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">{PDF_FONTS}<style>{CSS}
+{page_css}</style></head><body>
+<header class="cv"><div><div class="eb">{html.escape(sub["en"])} · Web Review</div>
+<div class="ttl">{html.escape(sub["name"])} <em>web</em>確認問題</div><div class="lead">公認会計士試験</div></div>
+<div class="cvr"><span class="ln">{lesson_no(name)}</span><span><span class="lname">{html.escape(name)}</span><span class="n">{nq}問</span></span></div></header>
 <div class="sub">答えは右列。隠して解き、間違えたら□に印。3回連続正解で卒業。{ADV_MARK}＝上級の範囲。</div>
 <table><colgroup><col style="width:19mm"><col style="width:11mm"><col style="width:11mm"><col style="width:38%"><col></colgroup>
 <thead><tr><th>チェック</th><th>No</th><th>頁</th><th>問題</th><th>答え</th></tr></thead>
@@ -1101,13 +1164,18 @@ def build_subject(sub, chrome, tmp):
     for name, data in lessons:
         fname = f"{sub['pdf']}_{name}.pdf"
         tmp.write_text(render(sub, name, data, pages), encoding="utf-8")
-        subprocess.run([chrome, "--headless", "--no-sandbox", "--disable-gpu",
+        # --virtual-time-budget: Google Fonts の読み込みを待ってから印刷する
+        subprocess.run([chrome, "--headless", "--no-sandbox", "--disable-gpu", "--virtual-time-budget=20000",
                         "--no-pdf-header-footer", f"--print-to-pdf={PDF_DIR / fname}",
                         tmp.as_uri()], check=True, capture_output=True)
-        pages += len(re.findall(rb"/Type\s*/Page(?![A-Za-z])", (PDF_DIR / fname).read_bytes()))
+        pdf = (PDF_DIR / fname).read_bytes()
+        pages += len(re.findall(rb"/Type\s*/Page(?![A-Za-z])", pdf))
+        missing = [f for f in ("ShipporiMincho", "CormorantGaramond") if f.encode() not in pdf]
+        if missing:
+            print(f"注意: {fname} に {'・'.join(missing)} が入っていません（Google Fonts を読み込めず、別のフォントで印刷された）。"
+                  "ネットにつながる状態でもう一度実行してください")
         nq = sum(1 for r in data if r[0] not in ("h1", "h2"))
-        num = re.search(r"\d+", name)  # 「第3回」→ 03（入口ページの金の数字）
-        ln = f"{int(num.group()):02d}" if num else "·"
+        ln = lesson_no(name)
         # カードの左＝その回だけに絞り込んだ web確認問題、右端の PDF＝その回の PDF
         items.append(f'    <li data-name="{html.escape(name)}"><a class="lm" data-fresh data-les="{html.escape(name)}" href="{sub["page"]}">'
                      f'<span class="ln">{ln}</span><span class="lt"><span class="lname disp">{html.escape(name)}</span>'

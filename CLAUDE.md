@@ -37,8 +37,10 @@
   - 問題文は 16px（iPad は 17px）・行間 1.75、答えは 15px（iPad は 16px）・行間 1.9。文字と背景のコントラストは 4.5:1 以上（金色の小さい文字は濃い金 `--gold-d` を使う）
   - 答えは赤字（左に細い赤の線・薄い生成りの地）。キーワード（`<b>`）は濃い赤の太字＋薄い黄色のマーカー
   - 英字の飾り（Corporate Law など）と数字は Cormorant Garamond。数字は揃った形（lining-nums）にする
-  - PDF の見た目はこれとは別（Apple Pencil で書き込む用。変えない）
-- `build.py`: CSV から回ごとの PDF `pdf/企業法_第N回.pdf`、web確認問題 `toc.html`、回を選ぶ入口ページ `index.html` を作る（Chrome のヘッドレス印刷、フォントは Noto Sans CJK JP）
+  - PDF（Apple Pencil で書き込む用）もサイトと同じ見た目にする：ページは生成りの紙（`@page` の background）、1ページ目の上に紺の表紙（§ の透かし・下端に金の細線。英字の飾り「Corporate Law · Web Review」、科目名＋ *web* 確認問題、右に金の回の数字 01・回の名前・問題数）、表の見出し行は紺＋金の線、編・章は明朝で番号を濃い金に、節は金の短い縦線つき。2ページ目からは右上に「科目 web確認問題　回の名前」、下にページ番号（— 3 —、全回の通し番号）
+    - 書き込みやすさ優先：問題の行は白に近い紙（`#fffdf9`）、□は白、答えのセルは薄い生成り＋左に細い赤の線・赤字（キーワードは濃い赤の太字＋薄い黄色のマーカー）。答えのセルは最低 13mm の高さ
+    - 文字はサイトと同じ Shippori Mincho（見出し・問題・答え）と Cormorant Garamond（英字・数字）。小さい説明・表の見出し行は Noto Sans CJK JP
+- `build.py`: CSV から回ごとの PDF `pdf/企業法_第N回.pdf`、web確認問題 `toc.html`、回を選ぶ入口ページ `index.html` を作る（PDF は Chrome のヘッドレス印刷。フォントは印刷のときに Google Fonts から読み込むのでネットが必要。読み込めなかったときは「注意: … が入っていません」と出て、Noto のフォントで印刷される。そのときはネットにつながる状態で作り直す。Noto Sans CJK JP も必要）
 - 実行: `python3 build.py`
 - 更新チェック：`index.html`・`toc.html` は、開いたとき・アプリに戻ったときに公開中の版（中身のハッシュ `APP_VERSION`。`build.py` が自動で入れる）と比べ、違えば新しい URL で開き直す（ホーム画面のアプリの古いキャッシュ対策）
 - `index.html`: GitHub Pages（main の直下）の入口。`build.py` が生成するので手で編集しない。https://hokuto-create.github.io/kigyoho/ で、毎回 `?v=時刻` を付けて最新の web確認問題・PDF を開く
