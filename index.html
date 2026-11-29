@@ -129,9 +129,11 @@
   </ul>
 </section>
 <section class="only" data-sub="audit" data-counts="audit_counts.json">
-  <a class="feat" data-fresh data-les="" href="audit.html"><span class="fe">Web Review</span><span class="ft disp">監査論 <em>web</em>確認問題</span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
+  <a class="feat" data-fresh data-les="" href="audit.html"><span class="fe">Web Review</span><span class="ft disp">監査論 <em>web</em>確認問題</span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>23</b>問</span></a>
   <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶと web確認問題が開きます</small></h2>
-  <p class="empty">まだ問題がありません</p>
+  <ul class="les">
+    <li data-name="入門 第1回"><a class="lm" data-fresh data-les="入門 第1回" href="audit.html"><span class="ln">01</span><span class="lt"><span class="lname disp">入門 第1回</span><span class="n">23問</span></span></a><a class="lpw" data-pdf href="pdf/監査論_入門 第1回.pdf" aria-label="入門 第1回の PDF"><span class="lp">PDF</span></a></li>
+  </ul>
 </section>
 </main>
 <script>
@@ -178,7 +180,7 @@
   window.addEventListener("pageshow", refreshCounts);
 </script>
 <script>
-  var APP_VERSION = "6099746483ae";
+  var APP_VERSION = "7aadd3207ea2";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
