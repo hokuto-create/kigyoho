@@ -53,6 +53,8 @@ def load(sub):
 # ---------- PDF（回ごと。iPad のノートアプリに読み込み、Apple Pencil で書き込む用） ----------
 # 見た目はサイトと同じ（生成りの紙・紺の表紙と § の透かし・金のアクセント・明朝の見出し）。
 # 書き込みやすいように、問題の行は白に近い紙（--card）、答えは薄い生成り＋左に細い赤の線、□は白。
+# 色はすべて不透明にする（rgba・transparent・透明のグラデーションを使わない）。半透明の重なりがあると
+# iPad のビューアで拡大したときに描き直しが追いつかず、ぼやけたままになる。マーカーも inset の影で描く。
 # フォントはサイトと同じ Google Fonts（Shippori Mincho・Cormorant Garamond）を印刷のときに読み込む。
 PDF_FONTS = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700'
              '&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap">')
@@ -65,23 +67,22 @@ body { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 10.5pt
 /* 表紙（1ページ目の上。紺の帯・右上に § の透かし・下端に金の細線） */
 .cv { position: relative; overflow: hidden; display: flex; align-items: flex-end; justify-content: space-between; gap: 6mm;
   padding: 5.5mm 7mm 6mm; border-radius: 4mm; color: #f6efdf;
-  background: radial-gradient(120% 140% at 100% 0%, rgba(62, 86, 145, .55) 0%, rgba(62, 86, 145, 0) 60%),
-    linear-gradient(165deg, #22305a 0%, #1a2546 55%, #131b35 100%); }
+  background: radial-gradient(130% 150% at 100% 0%, #314578 0%, #24315b 30%, #1a2546 60%, #131b35 100%); }
 .cv::after { content: "§"; position: absolute; right: -3mm; top: -17mm; font-family: var(--en); font-size: 118pt; line-height: 1;
-  color: rgba(220, 192, 138, .09); }
+  color: #2e3653; }
 .cv::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: .35mm;
-  background: linear-gradient(90deg, rgba(220, 192, 138, 0), rgba(220, 192, 138, .85) 50%, rgba(220, 192, 138, 0)); }
+  background: linear-gradient(90deg, #182141, #d5ba86 50%, #182141); }
 .cv > div { position: relative; z-index: 1; }
 .eb { font-family: var(--en); font-style: italic; font-weight: 500; font-size: 10.5pt; letter-spacing: .14em; color: #dcc08a; }
 .ttl { margin: 1.2mm 0 1mm; font-size: 19pt; font-weight: 700; letter-spacing: .06em; line-height: 1.3; color: #f8f2e4; }
 .ttl em { font-family: var(--en); font-style: italic; font-weight: 500; font-size: 1.15em; letter-spacing: 0; margin-right: .06em;
   color: #dcc08a; }
-.lead { font-family: var(--sans); font-size: 7.5pt; letter-spacing: .24em; color: rgba(246, 239, 223, .78); }
+.lead { font-family: var(--sans); font-size: 7.5pt; letter-spacing: .24em; color: #c6c3bd; }
 .cvr { display: flex; align-items: center; gap: 4mm; }
 .cvr .ln { font-family: var(--en); font-weight: 600; font-size: 30pt; line-height: 1; color: #dcc08a;
-  padding-right: 4mm; border-right: .3mm solid rgba(220, 192, 138, .45); }
+  padding-right: 4mm; border-right: .3mm solid #736c66; }
 .cvr .lname { display: block; font-size: 14pt; font-weight: 700; letter-spacing: .06em; color: #f8f2e4; white-space: nowrap; }
-.cvr .n { display: block; margin-top: .6mm; font-family: var(--sans); font-size: 8pt; color: rgba(246, 239, 223, .82); }
+.cvr .n { display: block; margin-top: .6mm; font-family: var(--sans); font-size: 8pt; color: #cfcbc3; }
 .sub { margin: 3mm 1mm 3.5mm; font-family: var(--sans); font-size: 8pt; color: #6b7080; }
 /* 表（列：チェック□□□・No・頁・問題・答え） */
 table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
@@ -109,16 +110,16 @@ td.no .adv { display: block; margin-top: 1.2mm; }
   color: #f6efdf; font-family: var(--sans); font-size: 6.6pt; font-weight: 700; text-align: center; margin: 0 .15mm; }
 td.pg { font-family: var(--en); font-weight: 500; font-size: 9.5pt; color: #6b7080; white-space: nowrap; padding-top: 2.8mm; }
 td.q { font-weight: 700; line-height: 1.7; letter-spacing: .02em; }
-td.ans { background: #fbf6ef; border-left: .5mm solid rgba(179, 51, 42, .4); color: #b3332a; height: 13mm;
+td.ans { background: #fbf6ef; border-left: .5mm solid #dea8a0; color: #b3332a; height: 13mm;
   font-size: 9pt; line-height: 1.75; letter-spacing: .01em; }
-td.ans b { color: #8e1f17; font-weight: 700; background: linear-gradient(transparent 62%, rgba(240, 196, 92, .38) 62%); }
+td.ans b { color: #8e1f17; font-weight: 700; box-shadow: inset 0 -.42em 0 #f7e3b7; }
 /* 編・章（番号は濃い金）と節 */
 tr.h1 td { padding: 4.2mm 2.5mm 2.2mm; font-size: 12.5pt; font-weight: 700; letter-spacing: .05em; color: #1d2943;
   border-bottom: .5mm solid #dcc08a; }
 tr.h1 .tn { color: #7d5f30; }
 tr.h2 td { padding: 3.2mm 2.5mm 1.8mm; font-size: 10.5pt; font-weight: 700; letter-spacing: .04em; color: #1b2644; }
 tr.h2 td::before { content: ""; display: inline-block; width: 1mm; height: 3.6mm; margin-right: 2mm; border-radius: .5mm;
-  background: linear-gradient(180deg, #e7cd94, #b38a4b); vertical-align: -.6mm; }
+  background: #c8a465; vertical-align: -.6mm; }
 """
 
 
@@ -1174,6 +1175,9 @@ def build_subject(sub, chrome, tmp):
         if missing:
             print(f"注意: {fname} に {'・'.join(missing)} が入っていません（Google Fonts を読み込めず、別のフォントで印刷された）。"
                   "ネットにつながる状態でもう一度実行してください")
+        if b"/SMask" in pdf:
+            print(f"注意: {fname} に半透明の重なり（SMask）があります。iPad で拡大するとぼやける原因になるので、"
+                  "PDF の CSS は不透明な色だけにしてください")
         nq = sum(1 for r in data if r[0] not in ("h1", "h2"))
         ln = lesson_no(name)
         # カードの左＝その回だけに絞り込んだ web確認問題、右端の PDF＝その回の PDF
