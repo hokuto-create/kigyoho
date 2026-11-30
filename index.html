@@ -56,17 +56,29 @@
   h1 { margin: 14px 0 8px; font-size: 36px; font-weight: 700; letter-spacing: .08em; line-height: 1.25; color: #f8f2e4; }
   h1 small { display: inline-block; margin-left: .35em; font-size: .62em; letter-spacing: .14em; color: var(--gold-l); }
   .lead { margin: 0; font-size: 13px; letter-spacing: .24em; color: rgba(246, 239, 223, .78); }
-  /* 科目の切り替え（表紙の中。選んでいる科目は金色） */
-  .subj { display: inline-flex; gap: 4px; margin-top: 18px; padding: 4px; border-radius: 999px;
+  /* 科目の切り替え（表紙の中。選んでいる科目は金色）。金の下地（.ind）がヌルッと滑って選んだ科目に移る */
+  .subj { position: relative; display: inline-flex; gap: 4px; margin-top: 18px; padding: 4px; border-radius: 999px;
     background: rgba(255, 255, 255, .06); border: 1px solid rgba(220, 192, 138, .32); }
-  .subj button { font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .1em; color: rgba(246, 239, 223, .82);
-    background: none; border: 0; border-radius: 999px; padding: 8px 20px; min-height: 38px; cursor: pointer; }
+  .subj button { position: relative; z-index: 1; font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .1em;
+    color: rgba(246, 239, 223, .82); background: none; border: 0; border-radius: 999px; padding: 8px 20px; min-height: 38px;
+    cursor: pointer; transition: color .35s; }
+  .subj .ind { position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 999px; pointer-events: none;
+    background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18);
+    transition: transform .45s cubic-bezier(.25, .8, .25, 1), width .45s cubic-bezier(.25, .8, .25, 1); }
+  /* 切り替えた科目のタイトル・カードは、切り替えた向き（右の科目なら右）からふわっと出る */
+  h1 .only { display: inline-block; }
+  .sw-in { animation: swIn .5s cubic-bezier(.25, .8, .25, 1) both; }
+  @keyframes swIn { from { opacity: 0; transform: translateX(var(--sw-dx, 0)); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .subj button, .subj .ind { transition: none; } .sw-in { animation: none; } }
   html[data-sub="mgmt"] .only:not([data-sub="mgmt"]) { display: none; }
-  html[data-sub="mgmt"] .subj button[data-sub="mgmt"] { color: #1b2644; background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
+  html[data-sub="mgmt"] .subj button[data-sub="mgmt"] { color: #1b2644; }
+  html[data-sub="mgmt"] .subj:not(.ready) button[data-sub="mgmt"] { background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
   html[data-sub="law"] .only:not([data-sub="law"]) { display: none; }
-  html[data-sub="law"] .subj button[data-sub="law"] { color: #1b2644; background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
+  html[data-sub="law"] .subj button[data-sub="law"] { color: #1b2644; }
+  html[data-sub="law"] .subj:not(.ready) button[data-sub="law"] { background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
   html[data-sub="audit"] .only:not([data-sub="audit"]) { display: none; }
-  html[data-sub="audit"] .subj button[data-sub="audit"] { color: #1b2644; background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
+  html[data-sub="audit"] .subj button[data-sub="audit"] { color: #1b2644; }
+  html[data-sub="audit"] .subj:not(.ready) button[data-sub="audit"] { background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
 
   main.wrap { position: relative; margin-top: -44px; padding-bottom: 48px; }
   /* web確認問題（表紙に少し重ねる） */
@@ -123,9 +135,11 @@
 </header>
 <main class="wrap">
 <section class="only" data-sub="mgmt" data-counts="mgmt_counts.json">
-  <a class="feat" data-fresh data-les="" href="mgmt.html"><span class="fe">Web Review</span><span class="ft disp">管理会計論 <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
+  <a class="feat" data-fresh data-les="" href="mgmt.html"><span class="fe">Web Review</span><span class="ft disp">管理会計論 <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>11</b>問</span></a>
   <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶと web確認問題が開きます</small></h2>
-  <p class="empty">まだ問題がありません</p>
+  <ul class="les">
+    <li data-name="基礎マスター 第1回"><a class="lm" data-fresh data-les="基礎マスター 第1回" href="mgmt.html"><span class="ln">01</span><span class="lt"><span class="lname disp">基礎マスター 第1回</span><span class="n">11問</span></span></a><a class="lpw" data-pdf href="pdf/管理会計論_基礎マスター 第1回.pdf" aria-label="基礎マスター 第1回の PDF"><span class="lp">PDF</span></a></li>
+  </ul>
 </section>
 <section class="only" data-sub="law" data-counts="counts.json">
   <a class="feat" data-fresh data-les="" href="toc.html"><span class="fe">Web Review</span><span class="ft disp">企業法 <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>66</b>問</span></a>
@@ -160,12 +174,47 @@
     });
   });
   // 科目の切り替え（この端末に保存）。#sub= は読んだら URL から消す
-  document.querySelectorAll(".subj button").forEach(function (b) {
-    b.addEventListener("click", function () {
-      document.documentElement.dataset.sub = b.dataset.sub;
-      try { localStorage.setItem("kigyoho-subject", b.dataset.sub); } catch (e) {}
+  // 金の下地（.ind）がヌルッと滑って選んだ科目に移り、その科目のタイトル・カードは切り替えた向きからふわっと出る
+  //（「視差効果を減らす」がオンの端末ではすぐ切り替わる）
+  (function () {
+    var de = document.documentElement, nav = document.querySelector(".subj"), ids = ["mgmt", "law", "audit"];
+    var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var ind = document.createElement("span");
+    ind.className = "ind";
+    nav.insertBefore(ind, nav.firstChild);
+    function place(anim) {
+      var b = nav.querySelector('button[data-sub="' + de.dataset.sub + '"]');
+      if (!b) return;
+      var r = b.getBoundingClientRect(), n = nav.getBoundingClientRect();
+      if (!anim) ind.style.transition = "none";
+      ind.style.width = r.width + "px";
+      ind.style.transform = "translateX(" + (r.left - n.left - nav.clientLeft) + "px)";
+      if (!anim) { void ind.offsetWidth; ind.style.transition = ""; }
+    }
+    place(false);
+    nav.classList.add("ready");
+    // 文字（Google Fonts）が読み込まれるとタブの幅が変わるので、そのときと画面の幅が変わったときは置き直す
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { place(false); });
+    window.addEventListener("load", function () { place(false); });
+    window.addEventListener("resize", function () { place(false); });
+    nav.querySelectorAll("button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var from = ids.indexOf(de.dataset.sub), to = ids.indexOf(b.dataset.sub);
+        if (from === to) return;
+        de.dataset.sub = b.dataset.sub;
+        try { localStorage.setItem("kigyoho-subject", b.dataset.sub); } catch (e) {}
+        place(!reduce);
+        if (reduce) return;
+        var dx = (to > from ? 14 : -14) + "px";   // 14px＝画面の端の余白（16px）より小さく（横にはみ出さない）
+        document.querySelectorAll('.only[data-sub="' + b.dataset.sub + '"]').forEach(function (el) {
+          el.classList.remove("sw-in");
+          void el.offsetWidth;            // 続けて押したときも、はじめから動かす
+          el.style.setProperty("--sw-dx", dx);
+          el.classList.add("sw-in");
+        });
+      });
     });
-  });
+  })();
   if (/^#sub=/.test(location.hash)) {
     try { localStorage.setItem("kigyoho-subject", document.documentElement.dataset.sub); } catch (e) {}
     history.replaceState(null, "", location.pathname + location.search);
@@ -188,7 +237,7 @@
   window.addEventListener("pageshow", refreshCounts);
 </script>
 <script>
-  var APP_VERSION = "7bebc967ab9b";
+  var APP_VERSION = "6ee74b6c11ad";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
