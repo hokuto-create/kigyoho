@@ -305,6 +305,39 @@ __SUBCSS__
     font-size: 14px; color: var(--ink2); background: var(--card); }
   .lp { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--gold-d);
     border: 1px solid rgba(163, 125, 69, .5); border-radius: 999px; padding: 3px 9px; }
+  /* 科目のタブの、今日の復習の数 */
+  .subj .bd { position: absolute; top: -7px; right: -3px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px;
+    border-radius: 9px; background: var(--red); color: #fff; font: 700 11px/18px var(--sans); letter-spacing: 0; text-align: center;
+    box-shadow: 0 0 0 2px var(--navy); }
+  .subj .bd[hidden] { display: none; }
+  /* 今日の復習と、これから7日間の見込み（今日＝金、ほかの日＝控えめな色。数字は今日と一番多い日だけ。各日の数は棒を押すと出る） */
+  .rv { display: flex; align-items: stretch; gap: 16px; margin-top: 12px; padding: 14px 16px 12px; border-radius: 16px;
+    background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .rvt { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 96px;
+    text-decoration: none; color: var(--ink); padding-right: 16px; border-right: 1px solid var(--line); }
+  .rvt .rl { font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--ink2); }
+  .rvt .rn { font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .rvt .rn b { font-family: var(--serif-en); font-size: 36px; font-weight: 600; line-height: 1; margin-right: 2px; }
+  .rvt.go .rn::after { content: " ›"; color: var(--gold-d); }
+  .rvt .rw { font-size: 11.5px; color: var(--mute); line-height: 1.4; }
+  .rvt .rw:empty { display: none; }
+  .fcw { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .fch { font-size: 11.5px; color: var(--mute); letter-spacing: .04em; margin-bottom: 2px; }
+  .fc { position: relative; flex: 1; display: flex; }
+  .fcc { flex: 1; min-width: 24px; display: flex; flex-direction: column; align-items: center; cursor: default; outline: none; }
+  .fcv { height: 15px; font-family: var(--serif-en); font-size: 15px; font-weight: 600; line-height: 15px; color: var(--ink); }
+  .fcb { width: 100%; height: 36px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--line2); }
+  .fcb i { display: block; width: 12px; border-radius: 4px 4px 0 0; background: #8a93a8; transition: filter .15s; }
+  .fcc.now .fcb i { background: #b07a1e; }
+  .fcc:hover .fcb i, .fcc:focus-visible .fcb i, .fcc.on .fcb i { filter: brightness(1.12); }
+  .fcc:focus-visible .fcl { text-decoration: underline; }
+  .fcl { margin-top: 3px; font-size: 11px; color: var(--ink2); }
+  .fcc.now .fcl { font-weight: 700; color: var(--ink); }
+  .fct { position: absolute; bottom: calc(100% + 2px); transform: translateX(-50%); z-index: 2; pointer-events: none;
+    white-space: nowrap; font-size: 12px; color: var(--cream); background: var(--navy); border-radius: 7px; padding: 4px 8px;
+    box-shadow: 0 4px 12px rgba(27, 38, 68, .18); }
+  .fct b { font-family: var(--serif-en); font-size: 15px; font-weight: 600; margin-right: 4px; }
+  .fct[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -329,8 +362,9 @@ __SECTIONS__</main>
   document.querySelectorAll("a[data-pdf], a[data-fresh]").forEach(function (a) {
     a.addEventListener("click", function (e) {
       e.preventDefault();
-      var les = a.getAttribute("data-les");
-      location.href = a.getAttribute("href") + "?v=" + Date.now() + (les === null ? "" : "#les=" + encodeURIComponent(les));
+      var les = a.getAttribute("data-les"), f = a.getAttribute("data-f");
+      location.href = a.getAttribute("href") + "?v=" + Date.now() +
+        (les === null ? "" : "#les=" + encodeURIComponent(les) + (f ? "&f=" + f : ""));
     });
   });
   // 科目の切り替え（この端末に保存）。#sub= は読んだら URL から消す
@@ -395,6 +429,89 @@ __SECTIONS__</main>
   }
   refreshCounts();
   window.addEventListener("pageshow", refreshCounts);
+__SRJS__
+  // ---- 今日の復習と、これから7日間の見込み（科目ごと。web確認問題と同じ計算） ----
+  // この端末の記録ですぐ出し、クラウドの記録を取り直したら出し直す（入口ページからは記録を書き換えない）
+  function capNow() { try { return +localStorage.getItem("kigyoho-daily-cap") || 0; } catch (e) { return 0; } }
+  function localMarks(sec) { try { return merge(JSON.parse(localStorage.getItem(sec.dataset.marks)) || {}, {}); } catch (e) { return {}; } }
+  var cloudMarks = {};
+  function showReview(sec, marks) {
+    var byH = {}, t = today(), W = "日月火水木金土";
+    Object.keys(marks).forEach(function (k) { byH[hid(k)] = k; });
+    var list = (sec.dataset.q ? sec.dataset.q.split(" ") : []).map(function (h) {
+      var k = byH[h];
+      return k ? { id: k, m: marks[k] } : { id: h, m: null };
+    });
+    var td = pickToday(list, capNow()), n0 = Object.keys(td.pick).length, days = [n0, 0, 0, 0, 0, 0, 0];
+    list.forEach(function (x) {
+      if (!x.m) return;
+      var L = ladder(x.m, x.id), k = L.due === null ? -1 : daysBetween(t, L.due);
+      if (k >= 1 && k <= 6) days[k]++;
+    });
+    // タブの数
+    var bd = document.querySelector('.subj button[data-sub="' + sec.dataset.sub + '"] .bd');
+    bd.textContent = n0; bd.hidden = !n0;
+    // 今日の復習（押すと、その科目を「今日の復習」で開く。ないときは、ふつうに開く）
+    var a = sec.querySelector(".rvt");
+    a.querySelector(".rn").innerHTML = n0 ? "<b>" + n0 + "</b>問" : (td.solved ? "完了 ✓" : "なし");
+    a.querySelector(".rw").textContent = td.wait ? "ほか " + td.wait + "問は明日以降" : "";
+    a.classList.toggle("go", n0 > 0);
+    a.setAttribute("data-f", n0 ? "today" : "");
+    // これから7日間：今日の値と、一番多い日の値だけ数字で出す（各日の数は棒を押す・なぞると出る）
+    var fc = sec.querySelector(".fc"), max = Math.max.apply(null, days), peak = days.indexOf(max);
+    fc.textContent = "";
+    var tip = document.createElement("div");
+    tip.className = "fct"; tip.hidden = true;
+    days.forEach(function (n, k) {
+      var p = addDays(t, k).split("-"), wd = W.charAt(new Date(+p[0], +p[1] - 1, +p[2]).getDay());
+      var col = document.createElement("div"), v = document.createElement("span"), b = document.createElement("span");
+      var bar = document.createElement("i"), lb = document.createElement("span");
+      var when = k === 0 ? "今日" : (+p[1]) + "/" + (+p[2]) + "（" + wd + "）";
+      col.className = "fcc" + (k === 0 ? " now" : "");
+      col.setAttribute("role", "listitem"); col.tabIndex = 0;
+      col.setAttribute("aria-label", when + " " + n + "問");
+      v.className = "fcv"; v.textContent = n && (k === 0 || k === peak) ? n : "";
+      b.className = "fcb";
+      bar.style.height = (n ? Math.max(3, Math.round(n / max * 34)) : 0) + "px";
+      lb.className = "fcl"; lb.textContent = k === 0 ? "今日" : wd;
+      b.appendChild(bar); col.appendChild(v); col.appendChild(b); col.appendChild(lb);
+      function show() {
+        tip.textContent = "";
+        var nb = document.createElement("b"); nb.textContent = n + "問";
+        tip.appendChild(nb); tip.appendChild(document.createTextNode(when));
+        tip.hidden = false;
+        var half = tip.offsetWidth / 2, c = col.offsetLeft + col.offsetWidth / 2;
+        tip.style.left = Math.min(Math.max(c, half), fc.clientWidth - half) + "px";   // 端の棒でも、はみ出さないように
+        fc.querySelectorAll(".fcc.on").forEach(function (c) { c.classList.remove("on"); });
+        col.classList.add("on");
+      }
+      function hide() { tip.hidden = true; col.classList.remove("on"); }
+      col.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") show(); });
+      col.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") hide(); });
+      col.addEventListener("click", show);                     // 指で押したとき（ほかを押すと消える）
+      col.addEventListener("focus", function () { if (col.matches(":focus-visible")) show(); });   // キーボードで選んだとき
+      col.addEventListener("blur", hide);
+      fc.appendChild(col);
+    });
+    fc.appendChild(tip);
+  }
+  document.addEventListener("pointerdown", function (e) {     // 棒の外を押したら、吹き出しを消す
+    if (e.target.closest && e.target.closest(".fc")) return;
+    document.querySelectorAll(".fct").forEach(function (t) { t.hidden = true; });
+    document.querySelectorAll(".fcc.on").forEach(function (c) { c.classList.remove("on"); });
+  });
+  function refreshReviews() {
+    document.querySelectorAll("section[data-q]").forEach(function (sec) {
+      showReview(sec, merge(localMarks(sec), cloudMarks[sec.dataset.sub] || {}));
+      cloudGet(sec.dataset.cloud).then(function (c) {
+        cloudMarks[sec.dataset.sub] = (c && c.marks) || {};
+        showReview(sec, merge(localMarks(sec), cloudMarks[sec.dataset.sub]));
+      }).catch(function () {});        // つながらないときは、この端末の記録のまま
+    });
+  }
+  refreshReviews();
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshReviews(); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) refreshReviews(); });
 </script>
 </body>
 </html>
@@ -425,6 +542,126 @@ def with_version(page):
     """</body> の前に更新チェックを入れ、中身のハッシュを版として埋め込む"""
     ver = hashlib.sha1(page.encode("utf-8")).hexdigest()[:12]
     return page.replace("</body>", UPDATE_JS.replace("__VER__", ver) + "</body>", 1)
+
+
+# ---------- 復習の計算（web確認問題と入口ページで共通の JS） ----------
+# 試験日（"YYYY-MM-DD"）。決まったら入れる。空なら試験日の寄せはしない
+EXAM_DATE = ""
+# 試験日の何日前から何日前までに寄せるか（直前の2週間はテキストを回すので空けておく）
+EXAM_PULL = (28, 14)
+
+SR_JS = """  // ---- 復習の計算（web確認問題・入口ページで共通。build.py の SR_JS） ----
+  var SUPA_URL = "https://bspylkvejufqinglwfga.supabase.co";
+  var SUPA_KEY = "__KEY__";
+  var H = { apikey: SUPA_KEY, Authorization: "Bearer " + SUPA_KEY };
+  async function cloudGet(key) {
+    var res = await fetch(SUPA_URL + "/rest/v1/dayflow_data?user_email=eq." + encodeURIComponent(key) + "&select=data",
+      { headers: H, cache: "no-store" });
+    if (!res.ok) throw "取得 HTTP " + res.status;
+    var rows = await res.json();
+    return rows[0] ? rows[0].data : null;
+  }
+  function dayOf(d) {
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
+  function today() { return dayOf(new Date()); }
+  function addDays(s, n) { var p = s.split("-"); return dayOf(new Date(+p[0], +p[1] - 1, +p[2] + n)); }
+  function daysBetween(a, b) {    // a の日から b の日まで何日か
+    var p = a.split("-"), q = b.split("-");
+    return Math.round((new Date(+q[0], +q[1] - 1, +q[2]) - new Date(+p[0], +p[1] - 1, +p[2])) / 864e5);
+  }
+  function norm(x) {
+    if (Array.isArray(x)) x = { v: x, t: 0 };          // 以前の形式
+    if (!x || !Array.isArray(x.v)) return null;
+    if (!Array.isArray(x.d)) x.d = x.v.map(function (c) { return c && x.t ? dayOf(new Date(x.t)) : ""; });
+    return x;
+  }
+  function merge(a, b) {          // 問題ごとに t の新しい方を採る（同じ時刻なら a）
+    var out = {};
+    [a, b].forEach(function (s) {
+      Object.keys(s || {}).forEach(function (k) {
+        var x = norm(s[k]);
+        if (x && (!out[k] || (x.t || 0) > (out[k].t || 0))) out[k] = x;
+      });
+    });
+    return out;
+  }
+  function lastDay(m) {           // 最後に印を付けた日（印がなければ ""）
+    var last = "";
+    if (m) m.v.forEach(function (c, i) { if (c && (m.d[i] || "") > last) last = m.d[i]; });
+    return last;
+  }
+  function solvedOn(m, t) {       // その日に印を付けたか
+    return !!m && m.v.some(function (c, i) { return c && m.d[i] === t; });
+  }
+  // 問題の ID（q:問題文）の短い印。入口ページはこれで問題を見分ける（FNV-1a 32bit を1文字ずつ。build.py の hid と同じ）
+  function hid(s) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.codePointAt(i);
+      if (c > 0xffff) i++;
+      h = Math.imul(h ^ c, 16777619) >>> 0;
+    }
+    return ("0000000" + h.toString(16)).slice(-8);
+  }
+  // 復習ラダー（DayFlow と同じ）：□の印を左から順に見て段階を決める
+  //   初回○→◎（復習不要）、初回×→✖。×はどの段階からでも✖に戻る。○で1段進む（✖→△→○→◎）
+  //   次の復習日：✖＝翌日、△＝3日後、○＝1週間後（最後に印を付けた日から）
+  // 試験日（EXAM）が決まっていれば：最後の印が試験日の EXAM_FROM 日前より前で、次の復習日が試験日の EXAM_TO 日前より後
+  //   （◎で次の復習日がないときも）の問題は、試験日の EXAM_FROM〜EXAM_TO 日前のどこか（問題ごとに散らす）に寄せる。
+  //   直前の EXAM_TO 日はテキストを回すので空けておく
+  var SR_DAYS = { 1: 1, 2: 3, 3: 7 }, SR_MARK = { 1: "✕", 2: "△", 3: "○", 4: "◎" };
+  var EXAM = __EXAM__, EXAM_FROM = __EXAMFROM__, EXAM_TO = __EXAMTO__;
+  function ladder(m, id) {
+    var st = 0, last = "", n = 0;
+    if (m) m.v.forEach(function (c, i) {
+      if (!c) return;
+      n++;
+      st = st === 0 ? (c === "o" ? 4 : 1) : (c === "x" ? 1 : Math.min(st + 1, 4));
+      last = m.d[i] || today();
+    });
+    var due = st >= 1 && st <= 3 ? addDays(last, SR_DAYS[st]) : null, exam = false;
+    if (EXAM && n && today() <= EXAM && last < addDays(EXAM, -EXAM_FROM) && (due === null || due > addDays(EXAM, -EXAM_TO))) {
+      due = addDays(EXAM, -EXAM_FROM + parseInt(hid(id || ""), 16) % (EXAM_FROM - EXAM_TO + 1));
+      exam = true;
+    }
+    return { stage: st, n: n, last: last, due: due, exam: exam };
+  }
+  // 今日の復習：復習日が今日以前の問題。1日の上限（cap。0＝なし）があれば、上限から今日すでに解いた数を引いた残りまでを、
+  // 忘れていそうな順に選ぶ（残りは「復習待ち」で、次の日以降に回る）。並べ方はページ側でテキストの順のまま。
+  //   覚えている確率は R＝0.9^(t/I)（t＝前回からの日数、I＝間隔）とみなせるので、t/I が大きいほど忘れていそう。同じならテキストの順
+  // list: [{ id, m }]（テキストの順）。戻り値 { pick: {id: true}, due: 期日が来た数, wait: 復習待ちの数, solved: 今日解いた数 }
+  function pickToday(list, cap) {
+    var t = today(), due = [], solved = 0;
+    list.forEach(function (x, i) {
+      var L = ladder(x.m, x.id);
+      if (solvedOn(x.m, t)) solved++;
+      if (L.due !== null && L.due <= t)
+        due.push({ id: x.id, i: i, r: daysBetween(L.last, t) / Math.max(1, daysBetween(L.last, L.due)) });
+    });
+    var slots = cap > 0 ? Math.max(0, cap - solved) : due.length, take = due;
+    if (due.length > slots) take = due.slice().sort(function (a, b) { return b.r - a.r || a.i - b.i; }).slice(0, slots);
+    var pick = {};
+    take.forEach(function (x) { pick[x.id] = true; });
+    return { pick: pick, due: due.length, wait: due.length - take.length, solved: solved };
+  }
+"""
+
+
+def hid(s):
+    """問題の ID の短い印（SR_JS の hid と同じ。FNV-1a 32bit を1文字ずつ）"""
+    h = 0x811c9dc5
+    for ch in s:
+        h = ((h ^ ord(ch)) * 16777619) & 0xffffffff
+    return f"{h:08x}"
+
+
+SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzcHlsa3ZlanVmcWluZ2x3ZmdhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1MDc5MTAsImV4cCI6MjA5NTA4MzkxMH0.L9yyNoOQQ_hsBPAyut32d3rdgvW1W2mGffHRK2ZaH8w'  # Supabase の公開用（anon）キー。DayFlow と同じ
+
+
+def sr_js():
+    return (SR_JS.replace("__KEY__", SUPA_KEY).replace("__EXAM__", json.dumps(EXAM_DATE))
+            .replace("__EXAMFROM__", str(EXAM_PULL[0])).replace("__EXAMTO__", str(EXAM_PULL[1])))
 
 
 # ---------- web確認問題（一問一答を1問ずつ、web で） ----------
@@ -465,6 +702,15 @@ def load_web(sub):
 
 def web_count(n):
     return len(n["qs"]) + sum(web_count(c) for c in n["children"])
+
+
+def web_ids(nodes):
+    """web確認問題の問題の ID（q:問題文）を、ページに並ぶ順（テキストの順）に"""
+    out = []
+    for n in nodes:
+        out += ["q:" + q["q"] for q in n["qs"]]
+        out += web_ids(n["children"])
+    return out
 
 
 def web_nodes(nodes, lv=1, parent=""):
@@ -511,9 +757,11 @@ __FONTS__
     document.documentElement.dataset.tf = localStorage.getItem("kigyoho-font-title") || "a";
     document.documentElement.dataset.qf = localStorage.getItem("kigyoho-font-q") || "a";
     document.documentElement.dataset.sd = localStorage.getItem("kigyoho-show-date") || "on";
+    document.documentElement.dataset.cap = localStorage.getItem("kigyoho-daily-cap") || "0";
   } catch (e) {
     document.documentElement.dataset.tf = document.documentElement.dataset.qf = "a";
     document.documentElement.dataset.sd = "on";
+    document.documentElement.dataset.cap = "0";
   }
 </script>
 <style>
@@ -558,6 +806,8 @@ __BASE__
     font: inherit; color: var(--cream); background: rgba(255, 255, 255, .04); border: 1px solid rgba(220, 192, 138, .55);
     border-radius: 12px; padding: 9px 14px; min-height: 46px; text-align: left; }
   .today .tl { font-size: 14px; font-weight: 700; letter-spacing: .04em; }
+  .today .tl small { display: block; font-size: 11px; font-weight: 400; letter-spacing: 0; opacity: .85; margin-top: 1px; }
+  .today .tl small:empty { display: none; }
   .today .tv { font-size: 13px; font-weight: 700; white-space: nowrap; }
   .today .tv b { font-family: var(--serif-en); font-size: 25px; font-weight: 600; line-height: 1; margin-right: 2px; }
   .today.has { color: #1b2644; border-color: transparent; background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%);
@@ -687,11 +937,12 @@ __BASE__
     .ring .fg, .seg i, .hbar { transition: none; }
   }
   /* 文字の設定（問題部分）：s＝標準（端末のゴシック）、a＝上品な明朝、c＝手書き風、d＝クラシックな明朝 */
-  [data-qf=a] #tree { font-family: "Shippori Mincho", "Hiragino Mincho ProN", serif; font-weight: 500; }
-  [data-qf=c] #tree { font-family: "Klee One", serif; }
-  [data-qf=d] #tree { font-family: "Zen Old Mincho", "Hiragino Mincho ProN", serif; }
-  #tree .hd .t, #tree .qt, #tree b { font-weight: 700; }
-  [data-qf=c] #tree .hd .t, [data-qf=c] #tree .qt, [data-qf=c] #tree b { font-weight: 600; }
+  [data-qf=a] #tree, [data-qf=a] #tCard { font-family: "Shippori Mincho", "Hiragino Mincho ProN", serif; font-weight: 500; }
+  [data-qf=c] #tree, [data-qf=c] #tCard { font-family: "Klee One", serif; }
+  [data-qf=d] #tree, [data-qf=d] #tCard { font-family: "Zen Old Mincho", "Hiragino Mincho ProN", serif; }
+  #tree .hd .t, #tree .qt, #tree b, #tCard .qt, #tCard b { font-weight: 700; }
+  [data-qf=c] #tree .hd .t, [data-qf=c] #tree .qt, [data-qf=c] #tree b, [data-qf=c] #tCard .qt, [data-qf=c] #tCard b { font-weight: 600; }
+  #tCard .tmeta { font-family: var(--sans); font-weight: 400; }
   /* ---- 設定画面 ---- */
   #setting { position: fixed; inset: 0; background: rgba(16, 23, 44, .45); z-index: 10;
     display: flex; align-items: flex-start; justify-content: center; padding: 56px 16px; overflow-y: auto; }
@@ -700,7 +951,7 @@ __BASE__
     box-shadow: 0 20px 60px rgba(10, 16, 34, .35); border: 1px solid var(--line); box-sizing: border-box; }
   .sh { display: flex; align-items: center; justify-content: space-between; font-size: 20px; font-weight: 700;
     color: var(--ink); padding: 12px 0 10px; border-bottom: 1px solid var(--line); letter-spacing: .08em; }
-  #setClose { font-size: 26px; line-height: 1; border: 0; background: none; color: var(--mute); cursor: pointer; padding: 4px 6px; }
+  #setClose, #tClose { font-size: 26px; line-height: 1; border: 0; background: none; color: var(--mute); cursor: pointer; padding: 4px 6px; }
   .sec { margin-top: 16px; }
   .sec .lb { font-size: 13px; color: var(--ink2); margin-bottom: 8px; letter-spacing: .04em; }
   .sec button { font-size: 16px; padding: 8px 15px; border-radius: 999px; border: 1px solid var(--line2);
@@ -710,12 +961,33 @@ __BASE__
   .sec [data-f=a] { font-family: "Shippori Mincho", serif; font-weight: 700; }
   .sec [data-f=c] { font-family: "Klee One", serif; font-weight: 600; }
   .sec [data-f=d] { font-family: "Zen Old Mincho", serif; font-weight: 700; }
+  .sec .note { margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--ink2); }
   .syncbox { background: var(--tint); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; color: var(--ink); }
   .syncbox .st { font-weight: 700; color: var(--green); }
   .syncbox .st.bad { color: var(--red); }
   .syncbox .st.wait { color: var(--mute); }
   .syncbox .sub { font-size: 12px; color: var(--ink2); margin-top: 4px; line-height: 1.6; }
   #syncNow { margin-top: 10px; }
+  /* ---- テスト（ばらばらの順で1問ずつ） ---- */
+  .tbtn { font: inherit; font-size: 13px; font-weight: 700; padding: 7px 14px; border-radius: 999px; cursor: pointer;
+    border: 1px solid rgba(163, 125, 69, .6); color: var(--gold-d); background: var(--card); letter-spacing: .04em; }
+  #test { position: fixed; inset: 0; background: rgba(16, 23, 44, .55); z-index: 11;
+    display: flex; align-items: flex-start; justify-content: center; padding: 32px 16px; overflow-y: auto; }
+  #test[hidden] { display: none; }
+  .tsheet { max-width: 640px; padding-bottom: 22px; }
+  .tprog { margin-left: auto; margin-right: 10px; font-family: var(--serif-en); font-size: 20px; font-weight: 600; color: var(--gold-d); }
+  .tlead { margin-top: 14px; }
+  .tmeta { margin-top: 16px; }
+  .tles { margin-left: auto; font-size: 12px; color: var(--mute); }
+  #tCard .qt { font-size: 17px; margin: 10px 0 16px; }
+  #tCard .atext { margin-top: 2px; }
+  .tbig { display: block; width: 100%; min-height: 48px; margin-top: 6px; font: inherit; font-size: 15px; font-weight: 700;
+    letter-spacing: .06em; color: var(--cream); background: var(--navy); border: 0; border-radius: 12px; cursor: pointer; }
+  .tbig[hidden] { display: none; }
+  .tsum { display: flex; justify-content: center; gap: 36px; margin: 22px 0 6px; font-size: 18px; font-weight: 700; }
+  .tsum b { font-family: var(--serif-en); font-size: 44px; font-weight: 600; margin-left: 6px; }
+  .tsum .o { color: var(--green); } .tsum .x { color: var(--red); }
+  #tEnd .note { text-align: center; margin: 4px 0 16px; }
 </style>
 </head>
 <body>
@@ -738,7 +1010,7 @@ __BASE__
         <div class="lg" id="pgLg"><span class="s4">◎<b>0</b></span><span class="s3">○<b>0</b></span><span class="s2">△<b>0</b></span><span class="s1">✕<b>0</b></span><span>未着手<b>0</b></span></div>
       </div>
       <div class="pa">
-        <button class="today" id="pgToday" aria-pressed="false"><span class="tl">今日の復習</span><span class="tv" id="pgDue"></span></button>
+        <button class="today" id="pgToday" aria-pressed="false"><span class="tl">今日の復習<small id="pgWait"></small></span><span class="tv" id="pgDue"></span></button>
         <div class="solved">今日解いた<b id="pgSolved">0</b></div>
       </div>
     </section>
@@ -758,6 +1030,7 @@ __BASE__
           <option value="d3">3日</option><option value="d7">1週間</option><option value="d14">2週間</option>
           <option value="m1" selected>1ヶ月</option><option value="m2">2ヶ月</option><option value="m3">3ヶ月</option>
         </select></span>以上前</span>
+      <span class="oc"><button id="testBtn" class="tbtn">テスト ›</button></span>
     </div>
     <div class="frow">
       <span class="lb">回</span>
@@ -784,9 +1057,37 @@ __TREE__
       <button data-f="s">標準</button><button data-f="a">上品な明朝</button><button data-f="c">手書き風</button><button data-f="d">クラシック明朝</button></div>
     <div class="sec" data-k="kigyoho-show-date" data-attr="sd"><div class="lb">○を付けた日</div>
       <button data-f="on">表示する</button><button data-f="off">表示しない</button></div>
+    <div class="sec" data-k="kigyoho-daily-cap" data-attr="cap"><div class="lb">1日の復習の上限（科目ごと）</div>
+      <button data-f="0">なし</button><button data-f="30">30問</button><button data-f="50">50問</button><button data-f="80">80問</button><button data-f="100">100問</button>
+      <p class="note">上限を超えた日は、忘れていそうな問題から上限まで「今日の復習」に出します（並びはテキストの順のまま）。残りは「復習待ち」で、次の日以降に回ります。今日解いた問題も数に入ります。</p></div>
+    <div class="sec"><div class="lb">試験日</div><p class="note" id="examNote"></p></div>
     <div class="sec"><div class="lb">□の記録の同期</div>
       <div class="syncbox"><div class="st" id="syncSt">確認中…</div><div class="sub" id="syncSub"></div></div>
       <button id="syncNow">今すぐ同期</button></div>
+  </div>
+</div>
+<div id="test" hidden>
+  <div class="sheet tsheet" role="dialog" aria-label="テスト">
+    <div class="sh"><span class="disp">テスト</span><span class="tprog" id="tProg"></span><button id="tClose" aria-label="閉じる">×</button></div>
+    <div id="tStart">
+      <p class="note tlead">いまの絞り込み・回の問題を、ばらばらの順で1問ずつ出します。<br>× の問題は、明日の復習に入ります。○ は、今日の復習の問題と、まだ解いていない問題のときだけ記録します（先の復習の予定は変えません）。</p>
+      <div class="sec"><div class="lb">出す数（<b id="tPool">0</b>問の中から）</div>
+        <button data-n="10">10問</button><button data-n="20">20問</button><button data-n="50">50問</button><button data-n="0">全部</button></div>
+    </div>
+    <div id="tCard" hidden>
+      <div class="qm tmeta"><span class="no" id="tNo"></span><span class="pg" id="tPg"></span><span class="adv" id="tAdv" hidden>上級</span><span class="tles" id="tLes"></span></div>
+      <div class="qt" id="tQ"></div>
+      <button class="tbig" id="tShow">答えを見る</button>
+      <div id="tAns" hidden>
+        <div class="atext" id="tA"></div>
+        <div class="judge"><button class="jx" data-tr="x">× できなかった</button><button class="jo" data-tr="o">○ できた</button></div>
+      </div>
+    </div>
+    <div id="tEnd" hidden>
+      <div class="tsum" id="tSum"></div>
+      <p class="note" id="tSumNote"></p>
+      <button class="tbig" id="tDone">閉じる</button>
+    </div>
   </div>
 </div>
 <script>
@@ -804,6 +1105,7 @@ __TREE__
         document.documentElement.dataset[row.dataset.attr] = b.dataset.f;
         try { localStorage.setItem(row.dataset.k, b.dataset.f); } catch (e) {}
         mark();
+        if (row.dataset.attr === "cap") { paint(); applyFilter(); }   // 1日の上限が変わったら、今日の復習を選び直す
       };
     });
     mark();
@@ -861,19 +1163,7 @@ __TREE__
   // ・クラウド（DayFlow と同じ Supabase の表）に、本体と日付ごとのバックアップを置く。操作は不要（自動で同期）
   var CLOUD = "__CLOUD__";   // 全端末で共通の保存先
   var MKEY = "__LS__-toc-marks", BKEY = "__LS__-backup-day";
-  var SUPA_URL = "https://bspylkvejufqinglwfga.supabase.co";
-  var SUPA_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzcHlsa3ZlanVmcWluZ2x3ZmdhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1MDc5MTAsImV4cCI6MjA5NTA4MzkxMH0.L9yyNoOQQ_hsBPAyut32d3rdgvW1W2mGffHRK2ZaH8w";
-  function norm(x) {
-    if (Array.isArray(x)) x = { v: x, t: 0 };          // 以前の形式
-    if (!x || !Array.isArray(x.v)) return null;
-    if (!Array.isArray(x.d)) x.d = x.v.map(function (c) { return c && x.t ? dayOf(new Date(x.t)) : ""; });
-    return x;
-  }
-  function dayOf(d) {
-    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
-  }
-  function today() { return dayOf(new Date()); }
-  function addDays(s, n) { var p = s.split("-"); return dayOf(new Date(+p[0], +p[1] - 1, +p[2] + n)); }
+__SRJS__
   function cutoff(per) {          // 期間（d14＝14日、m1＝1ヶ月）前の日
     return per.charAt(0) === "d" ? addDays(today(), -(+per.slice(1))) : monthsAgo(+per.slice(1));
   }
@@ -881,35 +1171,6 @@ __TREE__
     var t = new Date(), d = new Date(t.getFullYear(), t.getMonth() - n, 1);
     d.setDate(Math.min(t.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
     return dayOf(d);
-  }
-  function lastDay(m) {           // 最後に印を付けた日（印がなければ ""）
-    var last = "";
-    if (m) m.v.forEach(function (c, i) { if (c && (m.d[i] || "") > last) last = m.d[i]; });
-    return last;
-  }
-  // 復習ラダー（DayFlow と同じ）：□の印を左から順に見て段階を決める
-  //   初回○→◎（復習不要）、初回×→✖。×はどの段階からでも✖に戻る。○で1段進む（✖→△→○→◎）
-  //   次の復習日：✖＝翌日、△＝3日後、○＝1週間後（最後に印を付けた日から）
-  var SR_DAYS = { 1: 1, 2: 3, 3: 7 }, SR_MARK = { 1: "✕", 2: "△", 3: "○", 4: "◎" };
-  function ladder(m) {
-    var st = 0, last = "", n = 0;
-    if (m) m.v.forEach(function (c, i) {
-      if (!c) return;
-      n++;
-      st = st === 0 ? (c === "o" ? 4 : 1) : (c === "x" ? 1 : Math.min(st + 1, 4));
-      last = m.d[i] || today();
-    });
-    return { stage: st, n: n, due: st >= 1 && st <= 3 ? addDays(last, SR_DAYS[st]) : null };
-  }
-  function merge(a, b) {          // 同じ時刻なら a を採る
-    var out = {};
-    [a, b].forEach(function (s) {
-      Object.keys(s || {}).forEach(function (k) {
-        var x = norm(s[k]);
-        if (x && (!out[k] || (x.t || 0) > (out[k].t || 0))) out[k] = x;
-      });
-    });
-    return out;
   }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -920,9 +1181,9 @@ __TREE__
 
   var cks = document.querySelectorAll(".ck");
   function paintOne(ck) {
-    var m = marks[ck.dataset.id], v = m ? m.v.slice() : [];
+    var id = ck.dataset.id, m = marks[id], v = m ? m.v.slice() : [];
     while (v.length && !v[v.length - 1]) v.pop();     // 後ろの空は数えない
-    var L = ladder(m);
+    var L = ladder(m, id);
     var nb = Math.max(3, v.length + (v.length >= 3 && L.stage >= 1 && L.stage <= 3 ? 1 : 0));
     while (ck.children.length < nb) ck.appendChild(document.createElement("i"));
     while (ck.children.length > nb) ck.removeChild(ck.lastChild);
@@ -938,11 +1199,14 @@ __TREE__
     if (undo) undo.hidden = !v.length;
     var lad = ck.parentNode.querySelector(".lad");
     if (!L.n) { lad.textContent = ""; lad.className = "lad"; }
-    else if (L.stage === 4) { lad.textContent = "◎ 復習不要"; lad.className = "lad s4"; }
-    else if (L.due <= today()) { lad.textContent = SR_MARK[L.stage] + " 今日の復習"; lad.className = "lad s" + L.stage + " due"; }
+    else if (L.due === null) { lad.textContent = "◎ 復習不要"; lad.className = "lad s4"; }
+    else if (L.due <= today()) {
+      if (TD.pick[id]) { lad.textContent = SR_MARK[L.stage] + " 今日の復習"; lad.className = "lad s" + L.stage + " due"; }
+      else { lad.textContent = SR_MARK[L.stage] + " 復習待ち"; lad.className = "lad s" + L.stage; }   // 1日の上限を超えた分
+    }
     else {
       var p = L.due.split("-");
-      lad.textContent = SR_MARK[L.stage] + " " + (+p[1]) + "/" + (+p[2]) + " に復習";
+      lad.textContent = SR_MARK[L.stage] + " " + (+p[1]) + "/" + (+p[2]) + (L.exam ? " 試験前に復習" : " に復習");
       lad.className = "lad s" + L.stage;
     }
   }
@@ -950,14 +1214,14 @@ __TREE__
   // 編・章の見出しにも、その中の◎の数（編は◎の割合の金の線も）を出す
   var RING = 2 * Math.PI * 27;
   function paintProgress() {
-    var n = [0, 0, 0, 0, 0], due = 0, solved = 0, t = today(), scope = fl || "";
+    var n = [0, 0, 0, 0, 0], due = 0, wait = 0, solved = 0, t = today(), scope = fl || "";
     document.querySelectorAll("#tree details.q").forEach(function (q) {
-      var m = marks[q.querySelector(".ck").dataset.id], L = ladder(m);
+      var id = q.querySelector(".ck").dataset.id, m = marks[id], L = ladder(m, id);
       q._st = L.stage;
       if (scope && q.dataset.l !== scope) return;
       n[L.stage]++;
-      if (L.due !== null && L.due <= t) due++;
-      if (m && m.v.some(function (c, i) { return c && m.d[i] === t; })) solved++;
+      if (L.due !== null && L.due <= t) { if (TD.pick[id]) due++; else wait++; }
+      if (solvedOn(m, t)) solved++;
     });
     var all = n[0] + n[1] + n[2] + n[3] + n[4], r = all ? n[4] / all : 0;
     document.getElementById("pgScope").textContent = scope || "全回";
@@ -978,6 +1242,7 @@ __TREE__
     tb.setAttribute("aria-pressed", String(fm === "today"));
     tb.disabled = !due && fm !== "today";        // 復習がない日は押しても空の一覧になるだけなので押せなくする
     document.getElementById("pgDue").innerHTML = due ? "<b>" + due + "</b>問 ›" : (solved ? "完了 ✓" : "なし");
+    document.getElementById("pgWait").textContent = wait ? "ほか " + wait + "問は明日以降" : "";
     document.getElementById("pgSolved").textContent = solved;
     document.querySelectorAll("#tree details.h").forEach(function (h) {
       // 問題数・◎の数は選んでいる回の問題だけで数える（全回なら全部）
@@ -989,7 +1254,14 @@ __TREE__
       if (bar) bar.style.width = (qs.length ? k / qs.length * 100 : 0) + "%";
     });
   }
-  function paint() { cks.forEach(paintOne); paintProgress(); }
+  // 今日の復習に出す問題（1日の上限があれば、忘れていそうな順に上限まで。科目全体で選ぶ）
+  var QIDS = Array.prototype.map.call(cks, function (ck) { return ck.dataset.id; });
+  var TD = { pick: {}, due: 0, wait: 0, solved: 0 };
+  function capNow() { return +document.documentElement.dataset.cap || 0; }
+  function paint() {
+    TD = pickToday(QIDS.map(function (id) { return { id: id, m: marks[id] }; }), capNow());
+    cks.forEach(paintOne); paintProgress();
+  }
   paint();
   // 印を付けたときの小さな動き（cls のアニメーションを1回だけ。「視差効果を減らす」がオンなら動かさない）
   function flash(el, cls) {
@@ -1005,7 +1277,7 @@ __TREE__
   // 「最後の印を消す」で一番右の印を消す。□そのものはタップしても変わらない（タップミス対策）
   function judge(q, r) {
     var ck = q.querySelector(".ck"), id = ck.dataset.id;
-    var before = ladder(marks[id]).stage;
+    var before = ladder(marks[id], id).stage;
     var m = marks[id] || { v: [], d: [] };
     var v = m.v.slice(), d = m.d.slice();
     while (v.length && !v[v.length - 1]) { v.pop(); d.pop(); }   // 後ろの空は詰める
@@ -1013,10 +1285,10 @@ __TREE__
     else if (v.length) { v.pop(); d.pop(); }
     else return;
     marks[id] = { v: v, d: d, t: Date.now() };
-    saveLocal(); paintOne(ck); paintProgress();
+    saveLocal(); paint();
     if (r) {
       flash(ck.children[v.length - 1], "pop");      // 入った印がポンと出る
-      if (before !== 4 && ladder(marks[id]).stage === 4) {   // ◎（復習不要）になったら、問題のまわりが金色に光る
+      if (before !== 4 && ladder(marks[id], id).stage === 4) {   // ◎（復習不要）になったら、問題のまわりが金色に光る
         flash(ck.parentNode.querySelector(".lad"), "pop");
         flash(q, "glow");
       }
@@ -1060,14 +1332,6 @@ __TREE__
     sub.textContent = when + "／印のある問題：" + n + "問" + (lastErr ? "／理由：" + lastErr + "（記録はこの端末に残っています。1分後に自動でやり直します）" : "");
     stEl.hidden = !lastErr;
     stEl.textContent = lastErr ? "同期できていません（記録はこの端末に残っています）。右上の設定で確認できます" : "";
-  }
-  var H = { apikey: SUPA_KEY, Authorization: "Bearer " + SUPA_KEY };
-  async function cloudGet(key) {
-    var res = await fetch(SUPA_URL + "/rest/v1/dayflow_data?user_email=eq." + encodeURIComponent(key) + "&select=data",
-      { headers: H, cache: "no-store" });
-    if (!res.ok) throw "取得 HTTP " + res.status;
-    var rows = await res.json();
-    return rows[0] ? rows[0].data : null;
   }
   async function cloudPut(key, data) {
     var res = await fetch(SUPA_URL + "/rest/v1/dayflow_data", {
@@ -1114,7 +1378,7 @@ __TREE__
     if (fl && q.dataset.l !== fl) return false;
     if (fm === "all") return true;
     var m = marks[q.querySelector(".ck").dataset.id];
-    if (fm === "today") { var L = ladder(m); return L.due !== null && L.due <= today(); }
+    if (fm === "today") return !!TD.pick[q.querySelector(".ck").dataset.id];
     if (fm === "old") { var ld = lastDay(m); return ld !== "" && ld <= cutoff(per.value); }
     var nx = m ? m.v.filter(function (c) { return c === "x"; }).length : 0;
     return nx >= +fm.slice(1);
@@ -1161,15 +1425,91 @@ __TREE__
   } catch (e) {}
   // 入口ページのカードから開いたとき（#les=回の名前）：回のカード→その回だけ（絞り込みは「すべて」）、
   // web確認問題のカード（#les= が空）→全回（絞り込みは前のまま）。# は読んだら消す（開き直しで絞り込みが戻らないように）
-  var hl = location.hash.match(/^#les=(.*)$/);
+  // 入口ページの「今日の復習」（#les=&f=today）→全回の今日の復習
+  var hl = location.hash.match(/^#les=([^&]*)(?:&f=(\\w+))?$/);
   if (hl) {
     var want = null;
     try { want = decodeURIComponent(hl[1]); } catch (e) {}
     if (want === "") fl = "";
     else if (want !== null && Array.prototype.some.call(fLes.options, function (o) { return o.value === want; })) { fl = want; fm = "all"; }
+    if (hl[2] === "today") fm = "today";
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   }
   applyFilter();
+  // ---- テスト：いまの絞り込み・回の問題を、ばらばらの順で1問ずつ ----
+  // ×はいつでも記録する（✖に戻って明日の復習へ）。○は今日の復習の問題（復習日が来た問題）と未着手の問題だけ記録し、
+  // まだ復習日が来ていない問題の○は記録しない（早く解けただけで間隔が伸びないように。予定どおり出る）
+  var tEl = document.getElementById("test"), tPool = [], tQs = [], tI = 0, tRes = [];
+  function tView(v) {
+    document.getElementById("tStart").hidden = v !== "start";
+    document.getElementById("tCard").hidden = v !== "card";
+    document.getElementById("tEnd").hidden = v !== "end";
+    document.getElementById("tProg").textContent = v === "card" ? (tI + 1) + " / " + tQs.length : "";
+    tEl.scrollTop = 0;
+  }
+  function tOpen(on) {
+    tEl.hidden = !on;
+    document.documentElement.style.overflow = on ? "hidden" : "";   // 後ろの一覧が動かないように
+    if (!on) applyFilter();             // 終わったら一覧を出し直す（今日の復習で済んだ問題を外す）
+  }
+  document.getElementById("testBtn").onclick = function () {
+    tPool = Array.prototype.filter.call(document.querySelectorAll("#tree details.q"), hit);
+    document.getElementById("tPool").textContent = tPool.length;
+    document.querySelectorAll("#tStart [data-n]").forEach(function (b) { b.disabled = !tPool.length; });
+    tView("start"); tOpen(true);
+  };
+  document.querySelectorAll("#tStart [data-n]").forEach(function (b) {
+    b.onclick = function () {
+      var a = tPool.slice();
+      for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }   // ばらばらに（Fisher–Yates）
+      tQs = +b.dataset.n ? a.slice(0, +b.dataset.n) : a; tI = 0; tRes = [];
+      if (tQs.length) tShowQ();
+    };
+  });
+  function tShowQ() {
+    var q = tQs[tI], pg = q.querySelector(".pg");
+    document.getElementById("tNo").textContent = q.querySelector(".no").textContent;
+    document.getElementById("tPg").textContent = pg ? pg.textContent : "";
+    document.getElementById("tAdv").hidden = !q.querySelector(".adv");
+    document.getElementById("tLes").textContent = q.dataset.l;
+    document.getElementById("tQ").textContent = q.querySelector(".qt").textContent;
+    document.getElementById("tA").innerHTML = q.querySelector(".atext").innerHTML;
+    document.getElementById("tAns").hidden = true;
+    document.getElementById("tShow").hidden = false;
+    tView("card");
+  }
+  document.getElementById("tShow").onclick = function () {
+    document.getElementById("tAns").hidden = false;
+    this.hidden = true;
+  };
+  document.querySelectorAll("#tAns [data-tr]").forEach(function (b) {
+    b.onclick = function () {
+      var q = tQs[tI], id = q.querySelector(".ck").dataset.id, r = b.dataset.tr, L = ladder(marks[id], id);
+      var rec = r === "x" || !L.n || (L.due !== null && L.due <= today());
+      if (rec) judge(q, r);
+      tRes.push({ r: r, rec: rec });
+      if (++tI < tQs.length) tShowQ(); else tEnd();
+    };
+  });
+  function tEnd() {
+    var o = 0, x = 0, skip = 0;
+    tRes.forEach(function (t) { if (t.r === "x") x++; else { o++; if (!t.rec) skip++; } });
+    document.getElementById("tSum").innerHTML = '<span class="o">○<b>' + o + '</b></span><span class="x">×<b>' + x + '</b></span>';
+    document.getElementById("tSumNote").textContent = (x ? "× の " + x + "問は、明日の復習に入りました。" : "全部できました。") +
+      (skip ? "○ のうち " + skip + "問は、まだ復習日が来ていないので記録していません（予定どおり出ます）。" : "");
+    tView("end");
+  }
+  document.getElementById("tClose").onclick = function () { tOpen(false); };
+  document.getElementById("tDone").onclick = function () { tOpen(false); };
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !tEl.hidden) tOpen(false); });
+  // 試験日の案内（設定画面）。試験日は build.py の EXAM_DATE
+  (function () {
+    var el = document.getElementById("examNote"), w = (EXAM_FROM / 7) + "〜" + (EXAM_TO / 7) + "週間前";
+    if (!EXAM) { el.textContent = "まだ決まっていません。決まると、試験日の" + w + "に、しばらく出ていない問題（◎も）をまとめて復習に出します。"; return; }
+    var p = EXAM.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]);
+    el.textContent = p[0] + "年" + (+p[1]) + "月" + (+p[2]) + "日（" + "日月火水木金土".charAt(d.getDay()) + "）。試験日の" + w +
+      "に、しばらく出ていない問題（◎も）をまとめて復習に出します。直前の" + (EXAM_TO / 7) + "週間はテキストを回すために空けておきます。";
+  })();
   document.querySelectorAll("a[data-fresh]").forEach(function (a) {
     a.addEventListener("click", function (e) {
       e.preventDefault();
@@ -1188,7 +1528,7 @@ def build_web(sub):
     page = (WEB_HTML.replace("__FONTS__", FONTS).replace("__BASE__", BASE_CSS)
             .replace("__NAME__", sub["name"]).replace("__EN__", sub["en"]).replace("__LS__", sub["ls"])
             .replace("__CLOUD__", sub["cloud"]).replace("__BACKUP__", sub["backup"])
-            .replace("__TREE__", web_nodes(root)).replace("__LESSONS__", les))
+            .replace("__TREE__", web_nodes(root)).replace("__LESSONS__", les).replace("__SRJS__", sr_js()))
     (BASE / sub["page"]).write_text(with_version(page), encoding="utf-8")
     n = sum(web_count(x) for x in root)
     print(f"{sub['name']} web確認問題: {n}問 → {sub['page']}")
@@ -1239,6 +1579,14 @@ def build_subject(sub, chrome, tmp):
         print(f"{sub['name']} {name}: {nq}問 → pdf/{fname}")
     nweb = build_web(sub)
     (BASE / sub["counts"]).write_text(json.dumps(counts, ensure_ascii=False) + "\n", encoding="utf-8")
+    # 入口ページで今日の復習を数えるための、問題の ID の短い印（ページの並び順）
+    hs = " ".join(hid(i) for i in web_ids(load_web(sub)[0]))
+    # 今日の復習（押すとその科目を「今日の復習」で開く）と、これから7日間の見込み（中身は画面側で入れる）
+    rv = (f'  <div class="rv">\n'
+          f'    <a class="rvt" data-fresh data-les="" data-f="today" href="{sub["page"]}"><span class="rl">今日の復習</span>'
+          '<span class="rn"><b>–</b>問</span><span class="rw"></span></a>\n'
+          '    <div class="fcw"><div class="fch">これから7日間</div><div class="fc" role="list" aria-label="これから7日間の復習の数"></div></div>\n'
+          '  </div>\n')
     feat = (f'  <a class="feat" data-fresh data-les="" href="{sub["page"]}"><span class="fe">Web Review</span>'
             f'<span class="ft disp">{sub["name"]} <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span>'
             f'<span class="fn"><b>{nweb}</b>問</span></a>\n')
@@ -1246,7 +1594,8 @@ def build_subject(sub, chrome, tmp):
         lst = '  <ul class="les">\n' + "\n".join(items) + '\n  </ul>\n'
     else:
         lst = '  <p class="empty">まだ問題がありません</p>\n'
-    return (f'<section class="only" data-sub="{sub["id"]}" data-counts="{sub["counts"]}">\n{feat}'
+    return (f'<section class="only" data-sub="{sub["id"]}" data-counts="{sub["counts"]}" data-cloud="{sub["cloud"]}" '
+            f'data-marks="{sub["ls"]}-toc-marks" data-q="{hs}">\n{feat}{rv}'
             '  <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶと web確認問題が開きます</small></h2>\n'
             f'{lst}</section>\n')
 
@@ -1271,13 +1620,13 @@ def main():
         f'  html[data-sub="{x["id"]}"] .subj:not(.ready) button[data-sub="{x["id"]}"] {{'
         ' background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }\n'
         for x in SUBJECTS)
-    tabs = "".join(f'<button class="disp" data-sub="{x["id"]}">{x["name"]}</button>' for x in SUBJECTS)
+    tabs = "".join(f'<button class="disp" data-sub="{x["id"]}">{x["name"]}<span class="bd" hidden></span></button>' for x in SUBJECTS)
     en = "".join(f'<span class="eb only" data-sub="{x["id"]}">{x["en"]}</span>' for x in SUBJECTS)
     name = "".join(f'<span class="only" data-sub="{x["id"]}">{x["name"]}</span>' for x in SUBJECTS)
     page = (INDEX.replace("__FONTS__", FONTS).replace("__BASE__", BASE_CSS)
             .replace("__SUBIDS__", json.dumps([x["id"] for x in SUBJECTS])).replace("__SUBDEF__", json.dumps(DEFAULT_SUB)).replace("__SUBCSS__", subcss)
             .replace("__SUBEN__", en).replace("__SUBNAME__", name).replace("__TABS__", tabs)
-            .replace("__SECTIONS__", sections))
+            .replace("__SECTIONS__", sections).replace("__SRJS__", sr_js()))
     (BASE / "index.html").write_text(with_version(page), encoding="utf-8")
     print("ok")
 
