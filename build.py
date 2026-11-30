@@ -7,16 +7,18 @@ FONT = "Noto Sans CJK JP"
 # 科目。企業法は最初からある科目なので、ファイル名・同期の保存先は前のまま（記録を引き継ぐため変えない）。
 #   csv＝問題データ、page＝web確認問題のページ、counts＝入口ページの問題数、pdf＝PDF のファイル名の頭
 #   ls＝この端末の保存（localStorage）のキーの頭、cloud＝□の記録の同期の保存先、backup＝日付ごとのバックアップのキーの頭
-SUBJECTS = [
+SUBJECTS = [  # この順に入口ページの切り替えに並ぶ
+    {"id": "mgmt", "name": "管理会計論", "en": "Management Accounting", "csv": "mgmt_questions.csv", "page": "mgmt.html",
+     "counts": "mgmt_counts.json", "pdf": "管理会計論", "ls": "kigyoho-mgmt", "cloud": "kigyoho:mgmt-marks",
+     "backup": "kigyoho-mgmt-backup"},
     {"id": "law", "name": "企業法", "en": "Corporate Law", "csv": "questions.csv", "page": "toc.html",
      "counts": "counts.json", "pdf": "企業法", "ls": "kigyoho", "cloud": "kigyoho:marks", "backup": "kigyoho-backup"},
     {"id": "audit", "name": "監査論", "en": "Auditing", "csv": "audit_questions.csv", "page": "audit.html",
      "counts": "audit_counts.json", "pdf": "監査論", "ls": "kigyoho-audit", "cloud": "kigyoho:audit-marks",
      "backup": "kigyoho-audit-backup"},
-    {"id": "mgmt", "name": "管理会計論", "en": "Management Accounting", "csv": "mgmt_questions.csv", "page": "mgmt.html",
-     "counts": "mgmt_counts.json", "pdf": "管理会計論", "ls": "kigyoho-mgmt", "cloud": "kigyoho:mgmt-marks",
-     "backup": "kigyoho-mgmt-backup"},
 ]
+DEFAULT_SUB = "law"  # 科目をまだ選んだことのない端末で最初に出す科目
+
 
 
 def load(sub):
@@ -227,13 +229,13 @@ INDEX = """<!DOCTYPE html>
 __FONTS__
 <script>
   // タイトルの文字（web確認問題の設定画面で選ぶ。この端末に保存）と、選んでいる科目を、描画の前に反映する
-  // 科目：#sub=科目のid が付いていればそれ、なければこの端末で前に選んだ科目（最初は企業法）
+  // 科目：#sub=科目のid が付いていればそれ、なければこの端末で前に選んだ科目（最初は DEFAULT_SUB＝企業法）
   (function () {
-    var de = document.documentElement, ids = __SUBIDS__, h = location.hash.match(/^#sub=(\\w+)$/), sub = null;
+    var de = document.documentElement, ids = __SUBIDS__, def = __SUBDEF__, h = location.hash.match(/^#sub=(\\w+)$/), sub = null;
     try { de.dataset.tf = localStorage.getItem("kigyoho-font-title") || "a"; sub = localStorage.getItem("kigyoho-subject"); }
     catch (e) { de.dataset.tf = "a"; }
     if (h) sub = h[1];
-    de.dataset.sub = ids.indexOf(sub) >= 0 ? sub : ids[0];
+    de.dataset.sub = ids.indexOf(sub) >= 0 ? sub : def;
   })();
 </script>
 <style>
@@ -1227,7 +1229,7 @@ def main():
     en = "".join(f'<span class="eb only" data-sub="{x["id"]}">{x["en"]}</span>' for x in SUBJECTS)
     name = "".join(f'<span class="only" data-sub="{x["id"]}">{x["name"]}</span>' for x in SUBJECTS)
     page = (INDEX.replace("__FONTS__", FONTS).replace("__BASE__", BASE_CSS)
-            .replace("__SUBIDS__", json.dumps([x["id"] for x in SUBJECTS])).replace("__SUBCSS__", subcss)
+            .replace("__SUBIDS__", json.dumps([x["id"] for x in SUBJECTS])).replace("__SUBDEF__", json.dumps(DEFAULT_SUB)).replace("__SUBCSS__", subcss)
             .replace("__SUBEN__", en).replace("__SUBNAME__", name).replace("__TABS__", tabs)
             .replace("__SECTIONS__", sections))
     (BASE / "index.html").write_text(with_version(page), encoding="utf-8")

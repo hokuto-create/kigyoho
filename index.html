@@ -11,13 +11,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Klee+One:wght@400;600&family=Zen+Old+Mincho:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap">
 <script>
   // タイトルの文字（web確認問題の設定画面で選ぶ。この端末に保存）と、選んでいる科目を、描画の前に反映する
-  // 科目：#sub=科目のid が付いていればそれ、なければこの端末で前に選んだ科目（最初は企業法）
+  // 科目：#sub=科目のid が付いていればそれ、なければこの端末で前に選んだ科目（最初は DEFAULT_SUB＝企業法）
   (function () {
-    var de = document.documentElement, ids = ["law", "audit", "mgmt"], h = location.hash.match(/^#sub=(\w+)$/), sub = null;
+    var de = document.documentElement, ids = ["mgmt", "law", "audit"], def = "law", h = location.hash.match(/^#sub=(\w+)$/), sub = null;
     try { de.dataset.tf = localStorage.getItem("kigyoho-font-title") || "a"; sub = localStorage.getItem("kigyoho-subject"); }
     catch (e) { de.dataset.tf = "a"; }
     if (h) sub = h[1];
-    de.dataset.sub = ids.indexOf(sub) >= 0 ? sub : ids[0];
+    de.dataset.sub = ids.indexOf(sub) >= 0 ? sub : def;
   })();
 </script>
 <style>
@@ -61,12 +61,12 @@
     background: rgba(255, 255, 255, .06); border: 1px solid rgba(220, 192, 138, .32); }
   .subj button { font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .1em; color: rgba(246, 239, 223, .82);
     background: none; border: 0; border-radius: 999px; padding: 8px 20px; min-height: 38px; cursor: pointer; }
+  html[data-sub="mgmt"] .only:not([data-sub="mgmt"]) { display: none; }
+  html[data-sub="mgmt"] .subj button[data-sub="mgmt"] { color: #1b2644; background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
   html[data-sub="law"] .only:not([data-sub="law"]) { display: none; }
   html[data-sub="law"] .subj button[data-sub="law"] { color: #1b2644; background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
   html[data-sub="audit"] .only:not([data-sub="audit"]) { display: none; }
   html[data-sub="audit"] .subj button[data-sub="audit"] { color: #1b2644; background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
-  html[data-sub="mgmt"] .only:not([data-sub="mgmt"]) { display: none; }
-  html[data-sub="mgmt"] .subj button[data-sub="mgmt"] { color: #1b2644; background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
 
   main.wrap { position: relative; margin-top: -44px; padding-bottom: 48px; }
   /* web確認問題（表紙に少し重ねる） */
@@ -115,13 +115,18 @@
 <body>
 <header class="cover">
   <div class="wrap">
-    <div class="top"><span class="eb only" data-sub="law">Corporate Law</span><span class="eb only" data-sub="audit">Auditing</span><span class="eb only" data-sub="mgmt">Management Accounting</span><span class="date" id="date"></span></div>
-    <h1 class="disp"><span class="only" data-sub="law">企業法</span><span class="only" data-sub="audit">監査論</span><span class="only" data-sub="mgmt">管理会計論</span><small>web確認問題</small></h1>
+    <div class="top"><span class="eb only" data-sub="mgmt">Management Accounting</span><span class="eb only" data-sub="law">Corporate Law</span><span class="eb only" data-sub="audit">Auditing</span><span class="date" id="date"></span></div>
+    <h1 class="disp"><span class="only" data-sub="mgmt">管理会計論</span><span class="only" data-sub="law">企業法</span><span class="only" data-sub="audit">監査論</span><small>web確認問題</small></h1>
     <p class="lead">公認会計士試験</p>
-    <nav class="subj" aria-label="科目"><button class="disp" data-sub="law">企業法</button><button class="disp" data-sub="audit">監査論</button><button class="disp" data-sub="mgmt">管理会計論</button></nav>
+    <nav class="subj" aria-label="科目"><button class="disp" data-sub="mgmt">管理会計論</button><button class="disp" data-sub="law">企業法</button><button class="disp" data-sub="audit">監査論</button></nav>
   </div>
 </header>
 <main class="wrap">
+<section class="only" data-sub="mgmt" data-counts="mgmt_counts.json">
+  <a class="feat" data-fresh data-les="" href="mgmt.html"><span class="fe">Web Review</span><span class="ft disp">管理会計論 <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
+  <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶと web確認問題が開きます</small></h2>
+  <p class="empty">まだ問題がありません</p>
+</section>
 <section class="only" data-sub="law" data-counts="counts.json">
   <a class="feat" data-fresh data-les="" href="toc.html"><span class="fe">Web Review</span><span class="ft disp">企業法 <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>66</b>問</span></a>
   <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶと web確認問題が開きます</small></h2>
@@ -137,11 +142,6 @@
   <ul class="les">
     <li data-name="入門 第1回"><a class="lm" data-fresh data-les="入門 第1回" href="audit.html"><span class="ln">01</span><span class="lt"><span class="lname disp">入門 第1回</span><span class="n">23問</span></span></a><a class="lpw" data-pdf href="pdf/監査論_入門 第1回.pdf" aria-label="入門 第1回の PDF"><span class="lp">PDF</span></a></li>
   </ul>
-</section>
-<section class="only" data-sub="mgmt" data-counts="mgmt_counts.json">
-  <a class="feat" data-fresh data-les="" href="mgmt.html"><span class="fe">Web Review</span><span class="ft disp">管理会計論 <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
-  <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶと web確認問題が開きます</small></h2>
-  <p class="empty">まだ問題がありません</p>
 </section>
 </main>
 <script>
@@ -188,7 +188,7 @@
   window.addEventListener("pageshow", refreshCounts);
 </script>
 <script>
-  var APP_VERSION = "f050b35de883";
+  var APP_VERSION = "7bebc967ab9b";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
