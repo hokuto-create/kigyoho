@@ -122,6 +122,39 @@
     font-size: 14px; color: var(--ink2); background: var(--card); }
   .lp { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--gold-d);
     border: 1px solid rgba(163, 125, 69, .5); border-radius: 999px; padding: 3px 9px; }
+  /* 科目のタブの、今日の復習の数 */
+  .subj .bd { position: absolute; top: -7px; right: -3px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px;
+    border-radius: 9px; background: var(--red); color: #fff; font: 700 11px/18px var(--sans); letter-spacing: 0; text-align: center;
+    box-shadow: 0 0 0 2px var(--navy); }
+  .subj .bd[hidden] { display: none; }
+  /* 今日の復習と、これから7日間の見込み（今日＝金、ほかの日＝控えめな色。数字は今日と一番多い日だけ。各日の数は棒を押すと出る） */
+  .rv { display: flex; align-items: stretch; gap: 16px; margin-top: 12px; padding: 14px 16px 12px; border-radius: 16px;
+    background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .rvt { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 96px;
+    text-decoration: none; color: var(--ink); padding-right: 16px; border-right: 1px solid var(--line); }
+  .rvt .rl { font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--ink2); }
+  .rvt .rn { font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .rvt .rn b { font-family: var(--serif-en); font-size: 36px; font-weight: 600; line-height: 1; margin-right: 2px; }
+  .rvt.go .rn::after { content: " ›"; color: var(--gold-d); }
+  .rvt .rw { font-size: 11.5px; color: var(--mute); line-height: 1.4; }
+  .rvt .rw:empty { display: none; }
+  .fcw { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .fch { font-size: 11.5px; color: var(--mute); letter-spacing: .04em; margin-bottom: 2px; }
+  .fc { position: relative; flex: 1; display: flex; }
+  .fcc { flex: 1; min-width: 24px; display: flex; flex-direction: column; align-items: center; cursor: default; outline: none; }
+  .fcv { height: 15px; font-family: var(--serif-en); font-size: 15px; font-weight: 600; line-height: 15px; color: var(--ink); }
+  .fcb { width: 100%; height: 36px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--line2); }
+  .fcb i { display: block; width: 12px; border-radius: 4px 4px 0 0; background: #8a93a8; transition: filter .15s; }
+  .fcc.now .fcb i { background: #b07a1e; }
+  .fcc:hover .fcb i, .fcc:focus-visible .fcb i, .fcc.on .fcb i { filter: brightness(1.12); }
+  .fcc:focus-visible .fcl { text-decoration: underline; }
+  .fcl { margin-top: 3px; font-size: 11px; color: var(--ink2); }
+  .fcc.now .fcl { font-weight: 700; color: var(--ink); }
+  .fct { position: absolute; bottom: calc(100% + 2px); transform: translateX(-50%); z-index: 2; pointer-events: none;
+    white-space: nowrap; font-size: 12px; color: var(--cream); background: var(--navy); border-radius: 7px; padding: 4px 8px;
+    box-shadow: 0 4px 12px rgba(27, 38, 68, .18); }
+  .fct b { font-family: var(--serif-en); font-size: 15px; font-weight: 600; margin-right: 4px; }
+  .fct[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -130,19 +163,27 @@
     <div class="top"><span class="eb only" data-sub="mgmt">Management Accounting</span><span class="eb only" data-sub="law">Corporate Law</span><span class="eb only" data-sub="audit">Auditing</span><span class="date" id="date"></span></div>
     <h1 class="disp"><span class="only" data-sub="mgmt">管理会計論</span><span class="only" data-sub="law">企業法</span><span class="only" data-sub="audit">監査論</span><small>web確認問題</small></h1>
     <p class="lead">公認会計士試験</p>
-    <nav class="subj" aria-label="科目"><button class="disp" data-sub="mgmt">管理会計論</button><button class="disp" data-sub="law">企業法</button><button class="disp" data-sub="audit">監査論</button></nav>
+    <nav class="subj" aria-label="科目"><button class="disp" data-sub="mgmt">管理会計論<span class="bd" hidden></span></button><button class="disp" data-sub="law">企業法<span class="bd" hidden></span></button><button class="disp" data-sub="audit">監査論<span class="bd" hidden></span></button></nav>
   </div>
 </header>
 <main class="wrap">
-<section class="only" data-sub="mgmt" data-counts="mgmt_counts.json">
+<section class="only" data-sub="mgmt" data-counts="mgmt_counts.json" data-cloud="kigyoho:mgmt-marks" data-marks="kigyoho-mgmt-toc-marks" data-q="ed03fa09 2b975840 81e7ea01 87eaec06 34482abb a60e98f2 75e90b44 630025bf 8ba85ad2 317880a8 51fb2ba1">
   <a class="feat" data-fresh data-les="" href="mgmt.html"><span class="fe">Web Review</span><span class="ft disp">管理会計論 <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>11</b>問</span></a>
+  <div class="rv">
+    <a class="rvt" data-fresh data-les="" data-f="today" href="mgmt.html"><span class="rl">今日の復習</span><span class="rn"><b>–</b>問</span><span class="rw"></span></a>
+    <div class="fcw"><div class="fch">これから7日間</div><div class="fc" role="list" aria-label="これから7日間の復習の数"></div></div>
+  </div>
   <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶと web確認問題が開きます</small></h2>
   <ul class="les">
     <li data-name="基礎マスター 第1回"><a class="lm" data-fresh data-les="基礎マスター 第1回" href="mgmt.html"><span class="ln">01</span><span class="lt"><span class="lname disp">基礎マスター 第1回</span><span class="n">11問</span></span></a><a class="lpw" data-pdf href="pdf/管理会計論_基礎マスター 第1回.pdf" aria-label="基礎マスター 第1回の PDF"><span class="lp">PDF</span></a></li>
   </ul>
 </section>
-<section class="only" data-sub="law" data-counts="counts.json">
+<section class="only" data-sub="law" data-counts="counts.json" data-cloud="kigyoho:marks" data-marks="kigyoho-toc-marks" data-q="ccf1ac12 d9b49bdc 53652fb3 3476a2a8 53745cf8 ff5f2cad 2a754ce2 48b4cc56 94a5bae2 75e9187c 54d58716 c61398d9 bf859fd2 75fbfa9e 9db979bb 84e999f0 ef1775c4 47f9eb98 13cdf879 7e64c329 377df32e 29e13b5a 7fae6dd1 1fadacaa e477035c fd69e56b a7ff8830 e2f7983b 0dc2e2d6 14d4ebd2 1b1ecb0e 9afd8774 f91f87af 2c850756 3b6f0d06 1fb7c258 2b936a93 d5b2850d c1e35a6f 1bda2c4e 8d9bd718 f9c5b49b 83f05511 29a27355 b3086829 90b103a4 d8c18493 f30660fa 232e93a9 f3b324c5 3c6fb27e cf075afc d0fa075e a9bdfa70 190e6102 01b9182f 43faa544 a857a484 8335590b 895d48e5 4b348290 37eb8040 5bb26766 f49ba0a3 cf927893 7c1f165a">
   <a class="feat" data-fresh data-les="" href="toc.html"><span class="fe">Web Review</span><span class="ft disp">企業法 <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>66</b>問</span></a>
+  <div class="rv">
+    <a class="rvt" data-fresh data-les="" data-f="today" href="toc.html"><span class="rl">今日の復習</span><span class="rn"><b>–</b>問</span><span class="rw"></span></a>
+    <div class="fcw"><div class="fch">これから7日間</div><div class="fc" role="list" aria-label="これから7日間の復習の数"></div></div>
+  </div>
   <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶと web確認問題が開きます</small></h2>
   <ul class="les">
     <li data-name="第1回"><a class="lm" data-fresh data-les="第1回" href="toc.html"><span class="ln">01</span><span class="lt"><span class="lname disp">第1回</span><span class="n">8問</span></span></a><a class="lpw" data-pdf href="pdf/企業法_第1回.pdf" aria-label="第1回の PDF"><span class="lp">PDF</span></a></li>
@@ -150,8 +191,12 @@
     <li data-name="第3回"><a class="lm" data-fresh data-les="第3回" href="toc.html"><span class="ln">03</span><span class="lt"><span class="lname disp">第3回</span><span class="n">48問</span></span></a><a class="lpw" data-pdf href="pdf/企業法_第3回.pdf" aria-label="第3回の PDF"><span class="lp">PDF</span></a></li>
   </ul>
 </section>
-<section class="only" data-sub="audit" data-counts="audit_counts.json">
+<section class="only" data-sub="audit" data-counts="audit_counts.json" data-cloud="kigyoho:audit-marks" data-marks="kigyoho-audit-toc-marks" data-q="16e9dfe9 5e840f5b 7bb4bd89 c45131cf 197eab2a e6dfc8ff 39f4f88c 39d133ad f0cc8aed 68cb8750 0aa9e532 74e1dc12 8a56ebdc 93820221 e4ea812f 8f204ef7 2fb2f1f8 aa379a25 be2f4e21 6218c1a3 3d2cab17 e77b2009 24fef6e2">
   <a class="feat" data-fresh data-les="" href="audit.html"><span class="fe">Web Review</span><span class="ft disp">監査論 <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>23</b>問</span></a>
+  <div class="rv">
+    <a class="rvt" data-fresh data-les="" data-f="today" href="audit.html"><span class="rl">今日の復習</span><span class="rn"><b>–</b>問</span><span class="rw"></span></a>
+    <div class="fcw"><div class="fch">これから7日間</div><div class="fc" role="list" aria-label="これから7日間の復習の数"></div></div>
+  </div>
   <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶと web確認問題が開きます</small></h2>
   <ul class="les">
     <li data-name="入門 第1回"><a class="lm" data-fresh data-les="入門 第1回" href="audit.html"><span class="ln">01</span><span class="lt"><span class="lname disp">入門 第1回</span><span class="n">23問</span></span></a><a class="lpw" data-pdf href="pdf/監査論_入門 第1回.pdf" aria-label="入門 第1回の PDF"><span class="lp">PDF</span></a></li>
@@ -169,8 +214,9 @@
   document.querySelectorAll("a[data-pdf], a[data-fresh]").forEach(function (a) {
     a.addEventListener("click", function (e) {
       e.preventDefault();
-      var les = a.getAttribute("data-les");
-      location.href = a.getAttribute("href") + "?v=" + Date.now() + (les === null ? "" : "#les=" + encodeURIComponent(les));
+      var les = a.getAttribute("data-les"), f = a.getAttribute("data-f");
+      location.href = a.getAttribute("href") + "?v=" + Date.now() +
+        (les === null ? "" : "#les=" + encodeURIComponent(les) + (f ? "&f=" + f : ""));
     });
   });
   // 科目の切り替え（この端末に保存）。#sub= は読んだら URL から消す
@@ -235,9 +281,187 @@
   }
   refreshCounts();
   window.addEventListener("pageshow", refreshCounts);
+  // ---- 復習の計算（web確認問題・入口ページで共通。build.py の SR_JS） ----
+  var SUPA_URL = "https://bspylkvejufqinglwfga.supabase.co";
+  var SUPA_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzcHlsa3ZlanVmcWluZ2x3ZmdhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1MDc5MTAsImV4cCI6MjA5NTA4MzkxMH0.L9yyNoOQQ_hsBPAyut32d3rdgvW1W2mGffHRK2ZaH8w";
+  var H = { apikey: SUPA_KEY, Authorization: "Bearer " + SUPA_KEY };
+  async function cloudGet(key) {
+    var res = await fetch(SUPA_URL + "/rest/v1/dayflow_data?user_email=eq." + encodeURIComponent(key) + "&select=data",
+      { headers: H, cache: "no-store" });
+    if (!res.ok) throw "取得 HTTP " + res.status;
+    var rows = await res.json();
+    return rows[0] ? rows[0].data : null;
+  }
+  function dayOf(d) {
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
+  function today() { return dayOf(new Date()); }
+  function addDays(s, n) { var p = s.split("-"); return dayOf(new Date(+p[0], +p[1] - 1, +p[2] + n)); }
+  function daysBetween(a, b) {    // a の日から b の日まで何日か
+    var p = a.split("-"), q = b.split("-");
+    return Math.round((new Date(+q[0], +q[1] - 1, +q[2]) - new Date(+p[0], +p[1] - 1, +p[2])) / 864e5);
+  }
+  function norm(x) {
+    if (Array.isArray(x)) x = { v: x, t: 0 };          // 以前の形式
+    if (!x || !Array.isArray(x.v)) return null;
+    if (!Array.isArray(x.d)) x.d = x.v.map(function (c) { return c && x.t ? dayOf(new Date(x.t)) : ""; });
+    return x;
+  }
+  function merge(a, b) {          // 問題ごとに t の新しい方を採る（同じ時刻なら a）
+    var out = {};
+    [a, b].forEach(function (s) {
+      Object.keys(s || {}).forEach(function (k) {
+        var x = norm(s[k]);
+        if (x && (!out[k] || (x.t || 0) > (out[k].t || 0))) out[k] = x;
+      });
+    });
+    return out;
+  }
+  function lastDay(m) {           // 最後に印を付けた日（印がなければ ""）
+    var last = "";
+    if (m) m.v.forEach(function (c, i) { if (c && (m.d[i] || "") > last) last = m.d[i]; });
+    return last;
+  }
+  function solvedOn(m, t) {       // その日に印を付けたか
+    return !!m && m.v.some(function (c, i) { return c && m.d[i] === t; });
+  }
+  // 問題の ID（q:問題文）の短い印。入口ページはこれで問題を見分ける（FNV-1a 32bit を1文字ずつ。build.py の hid と同じ）
+  function hid(s) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.codePointAt(i);
+      if (c > 0xffff) i++;
+      h = Math.imul(h ^ c, 16777619) >>> 0;
+    }
+    return ("0000000" + h.toString(16)).slice(-8);
+  }
+  // 復習ラダー（DayFlow と同じ）：□の印を左から順に見て段階を決める
+  //   初回○→◎（復習不要）、初回×→✖。×はどの段階からでも✖に戻る。○で1段進む（✖→△→○→◎）
+  //   次の復習日：✖＝翌日、△＝3日後、○＝1週間後（最後に印を付けた日から）
+  // 試験日（EXAM）が決まっていれば：最後の印が試験日の EXAM_FROM 日前より前で、次の復習日が試験日の EXAM_TO 日前より後
+  //   （◎で次の復習日がないときも）の問題は、試験日の EXAM_FROM〜EXAM_TO 日前のどこか（問題ごとに散らす）に寄せる。
+  //   直前の EXAM_TO 日はテキストを回すので空けておく
+  var SR_DAYS = { 1: 1, 2: 3, 3: 7 }, SR_MARK = { 1: "✕", 2: "△", 3: "○", 4: "◎" };
+  var EXAM = "", EXAM_FROM = 28, EXAM_TO = 14;
+  function ladder(m, id) {
+    var st = 0, last = "", n = 0;
+    if (m) m.v.forEach(function (c, i) {
+      if (!c) return;
+      n++;
+      st = st === 0 ? (c === "o" ? 4 : 1) : (c === "x" ? 1 : Math.min(st + 1, 4));
+      last = m.d[i] || today();
+    });
+    var due = st >= 1 && st <= 3 ? addDays(last, SR_DAYS[st]) : null, exam = false;
+    if (EXAM && n && today() <= EXAM && last < addDays(EXAM, -EXAM_FROM) && (due === null || due > addDays(EXAM, -EXAM_TO))) {
+      due = addDays(EXAM, -EXAM_FROM + parseInt(hid(id || ""), 16) % (EXAM_FROM - EXAM_TO + 1));
+      exam = true;
+    }
+    return { stage: st, n: n, last: last, due: due, exam: exam };
+  }
+  // 今日の復習：復習日が今日以前の問題。1日の上限（cap。0＝なし）があれば、上限から今日すでに解いた数を引いた残りまでを、
+  // 忘れていそうな順に選ぶ（残りは「復習待ち」で、次の日以降に回る）。並べ方はページ側でテキストの順のまま。
+  //   覚えている確率は R＝0.9^(t/I)（t＝前回からの日数、I＝間隔）とみなせるので、t/I が大きいほど忘れていそう。同じならテキストの順
+  // list: [{ id, m }]（テキストの順）。戻り値 { pick: {id: true}, due: 期日が来た数, wait: 復習待ちの数, solved: 今日解いた数 }
+  function pickToday(list, cap) {
+    var t = today(), due = [], solved = 0;
+    list.forEach(function (x, i) {
+      var L = ladder(x.m, x.id);
+      if (solvedOn(x.m, t)) solved++;
+      if (L.due !== null && L.due <= t)
+        due.push({ id: x.id, i: i, r: daysBetween(L.last, t) / Math.max(1, daysBetween(L.last, L.due)) });
+    });
+    var slots = cap > 0 ? Math.max(0, cap - solved) : due.length, take = due;
+    if (due.length > slots) take = due.slice().sort(function (a, b) { return b.r - a.r || a.i - b.i; }).slice(0, slots);
+    var pick = {};
+    take.forEach(function (x) { pick[x.id] = true; });
+    return { pick: pick, due: due.length, wait: due.length - take.length, solved: solved };
+  }
+
+  // ---- 今日の復習と、これから7日間の見込み（科目ごと。web確認問題と同じ計算） ----
+  // この端末の記録ですぐ出し、クラウドの記録を取り直したら出し直す（入口ページからは記録を書き換えない）
+  function capNow() { try { return +localStorage.getItem("kigyoho-daily-cap") || 0; } catch (e) { return 0; } }
+  function localMarks(sec) { try { return merge(JSON.parse(localStorage.getItem(sec.dataset.marks)) || {}, {}); } catch (e) { return {}; } }
+  var cloudMarks = {};
+  function showReview(sec, marks) {
+    var byH = {}, t = today(), W = "日月火水木金土";
+    Object.keys(marks).forEach(function (k) { byH[hid(k)] = k; });
+    var list = (sec.dataset.q ? sec.dataset.q.split(" ") : []).map(function (h) {
+      var k = byH[h];
+      return k ? { id: k, m: marks[k] } : { id: h, m: null };
+    });
+    var td = pickToday(list, capNow()), n0 = Object.keys(td.pick).length, days = [n0, 0, 0, 0, 0, 0, 0];
+    list.forEach(function (x) {
+      if (!x.m) return;
+      var L = ladder(x.m, x.id), k = L.due === null ? -1 : daysBetween(t, L.due);
+      if (k >= 1 && k <= 6) days[k]++;
+    });
+    // タブの数
+    var bd = document.querySelector('.subj button[data-sub="' + sec.dataset.sub + '"] .bd');
+    bd.textContent = n0; bd.hidden = !n0;
+    // 今日の復習（押すと、その科目を「今日の復習」で開く。ないときは、ふつうに開く）
+    var a = sec.querySelector(".rvt");
+    a.querySelector(".rn").innerHTML = n0 ? "<b>" + n0 + "</b>問" : (td.solved ? "完了 ✓" : "なし");
+    a.querySelector(".rw").textContent = td.wait ? "ほか " + td.wait + "問は明日以降" : "";
+    a.classList.toggle("go", n0 > 0);
+    a.setAttribute("data-f", n0 ? "today" : "");
+    // これから7日間：今日の値と、一番多い日の値だけ数字で出す（各日の数は棒を押す・なぞると出る）
+    var fc = sec.querySelector(".fc"), max = Math.max.apply(null, days), peak = days.indexOf(max);
+    fc.textContent = "";
+    var tip = document.createElement("div");
+    tip.className = "fct"; tip.hidden = true;
+    days.forEach(function (n, k) {
+      var p = addDays(t, k).split("-"), wd = W.charAt(new Date(+p[0], +p[1] - 1, +p[2]).getDay());
+      var col = document.createElement("div"), v = document.createElement("span"), b = document.createElement("span");
+      var bar = document.createElement("i"), lb = document.createElement("span");
+      var when = k === 0 ? "今日" : (+p[1]) + "/" + (+p[2]) + "（" + wd + "）";
+      col.className = "fcc" + (k === 0 ? " now" : "");
+      col.setAttribute("role", "listitem"); col.tabIndex = 0;
+      col.setAttribute("aria-label", when + " " + n + "問");
+      v.className = "fcv"; v.textContent = n && (k === 0 || k === peak) ? n : "";
+      b.className = "fcb";
+      bar.style.height = (n ? Math.max(3, Math.round(n / max * 34)) : 0) + "px";
+      lb.className = "fcl"; lb.textContent = k === 0 ? "今日" : wd;
+      b.appendChild(bar); col.appendChild(v); col.appendChild(b); col.appendChild(lb);
+      function show() {
+        tip.textContent = "";
+        var nb = document.createElement("b"); nb.textContent = n + "問";
+        tip.appendChild(nb); tip.appendChild(document.createTextNode(when));
+        tip.hidden = false;
+        var half = tip.offsetWidth / 2, c = col.offsetLeft + col.offsetWidth / 2;
+        tip.style.left = Math.min(Math.max(c, half), fc.clientWidth - half) + "px";   // 端の棒でも、はみ出さないように
+        fc.querySelectorAll(".fcc.on").forEach(function (c) { c.classList.remove("on"); });
+        col.classList.add("on");
+      }
+      function hide() { tip.hidden = true; col.classList.remove("on"); }
+      col.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") show(); });
+      col.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") hide(); });
+      col.addEventListener("click", show);                     // 指で押したとき（ほかを押すと消える）
+      col.addEventListener("focus", function () { if (col.matches(":focus-visible")) show(); });   // キーボードで選んだとき
+      col.addEventListener("blur", hide);
+      fc.appendChild(col);
+    });
+    fc.appendChild(tip);
+  }
+  document.addEventListener("pointerdown", function (e) {     // 棒の外を押したら、吹き出しを消す
+    if (e.target.closest && e.target.closest(".fc")) return;
+    document.querySelectorAll(".fct").forEach(function (t) { t.hidden = true; });
+    document.querySelectorAll(".fcc.on").forEach(function (c) { c.classList.remove("on"); });
+  });
+  function refreshReviews() {
+    document.querySelectorAll("section[data-q]").forEach(function (sec) {
+      showReview(sec, merge(localMarks(sec), cloudMarks[sec.dataset.sub] || {}));
+      cloudGet(sec.dataset.cloud).then(function (c) {
+        cloudMarks[sec.dataset.sub] = (c && c.marks) || {};
+        showReview(sec, merge(localMarks(sec), cloudMarks[sec.dataset.sub]));
+      }).catch(function () {});        // つながらないときは、この端末の記録のまま
+    });
+  }
+  refreshReviews();
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshReviews(); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) refreshReviews(); });
 </script>
 <script>
-  var APP_VERSION = "6ee74b6c11ad";
+  var APP_VERSION = "65e9777daa22";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
