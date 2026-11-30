@@ -531,7 +531,7 @@
     });
   }
   var timer = null;
-  // 印を付ける：答えの下の「○ できた」「× できなかった」で、次の空いている□に入れる。
+  // 印を付ける：答えの下の「× できなかった」（左）「○ できた」（右）で、次の空いている□に入れる。
   // 「最後の印を消す」で一番右の印を消す。□そのものはタップしても変わらない（タップミス対策）
   function judge(q, r) {
     var ck = q.querySelector(".ck"), id = ck.dataset.id;
@@ -708,7 +708,7 @@
   });
 </script>
 <script>
-  var APP_VERSION = "8cd35bc3b22b";
+  var APP_VERSION = "4da33fe1e413";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
