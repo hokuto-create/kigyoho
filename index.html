@@ -123,9 +123,11 @@
 </header>
 <main class="wrap">
 <section class="only" data-sub="mgmt" data-counts="mgmt_counts.json">
-  <a class="feat" data-fresh data-les="" href="mgmt.html"><span class="fe">Web Review</span><span class="ft disp">管理会計論 <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
+  <a class="feat" data-fresh data-les="" href="mgmt.html"><span class="fe">Web Review</span><span class="ft disp">管理会計論 <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>11</b>問</span></a>
   <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶと web確認問題が開きます</small></h2>
-  <p class="empty">まだ問題がありません</p>
+  <ul class="les">
+    <li data-name="基礎マスター 第1回"><a class="lm" data-fresh data-les="基礎マスター 第1回" href="mgmt.html"><span class="ln">01</span><span class="lt"><span class="lname disp">基礎マスター 第1回</span><span class="n">11問</span></span></a><a class="lpw" data-pdf href="pdf/管理会計論_基礎マスター 第1回.pdf" aria-label="基礎マスター 第1回の PDF"><span class="lp">PDF</span></a></li>
+  </ul>
 </section>
 <section class="only" data-sub="law" data-counts="counts.json">
   <a class="feat" data-fresh data-les="" href="toc.html"><span class="fe">Web Review</span><span class="ft disp">企業法 <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>66</b>問</span></a>
@@ -188,7 +190,7 @@
   window.addEventListener("pageshow", refreshCounts);
 </script>
 <script>
-  var APP_VERSION = "7bebc967ab9b";
+  var APP_VERSION = "539507796a5b";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
