@@ -307,12 +307,16 @@
     if (!Array.isArray(x.d)) x.d = x.v.map(function (c) { return c && x.t ? dayOf(new Date(x.t)) : ""; });
     return x;
   }
+  var RENAMES = {"q:議決権を有しない株主の例を3つ": "q:議決権を有しない株式の例を3つ"};      // 問題文を直した問題：古い ID の記録を新しい ID にも引き継ぐ（build.py の RENAMES）
   function merge(a, b) {          // 問題ごとに t の新しい方を採る（同じ時刻なら a）
     var out = {};
     [a, b].forEach(function (s) {
       Object.keys(s || {}).forEach(function (k) {
         var x = norm(s[k]);
-        if (x && (!out[k] || (x.t || 0) > (out[k].t || 0))) out[k] = x;
+        if (!x) return;
+        if (!out[k] || (x.t || 0) > (out[k].t || 0)) out[k] = x;
+        var n = RENAMES[k];       // 古い ID の記録は残したまま、新しい ID にも写す（新しい方が新しければそちら）
+        if (n && (!out[n] || (x.t || 0) > (out[n].t || 0))) out[n] = JSON.parse(JSON.stringify(x));
       });
     });
     return out;
@@ -466,7 +470,7 @@
   window.addEventListener("pageshow", function (e) { if (e.persisted) refreshReviews(); });
 </script>
 <script>
-  var APP_VERSION = "b02b75702974";
+  var APP_VERSION = "6943350b5f87";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
