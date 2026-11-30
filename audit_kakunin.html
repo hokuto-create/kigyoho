@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="theme-color" content="#1b2644">
-<title>企業法 短答対策問題集</title>
+<title>監査論 確認問題集</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Klee+One:wght@400;600&family=Zen+Old+Mincho:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap">
@@ -195,6 +195,19 @@
     .qt { font-size: 17px; }
     .atext { font-size: 16px; padding: 14px 18px; }
   }
+  /* 要点問題集の出典（どの問題を解くための要点か） */
+  .src { font-size: 12px; color: var(--mute); letter-spacing: .02em; }
+  /* 鍵付きの問題集の合言葉 */
+  .lock { margin: 26px 10px 10px; padding: 22px 18px 18px; border-radius: 16px; background: var(--card); border: 1px solid var(--line);
+    box-shadow: var(--shadow); text-align: center; font-family: var(--sans); }
+  .lock[hidden] { display: none; }
+  .lk-t { font-size: 18px; font-weight: 700; letter-spacing: .06em; color: var(--ink); }
+  .lk-d { margin: 8px 0 14px; font-size: 13px; line-height: 1.7; color: var(--ink2); }
+  .lock input { font: inherit; font-size: 18px; letter-spacing: .08em; width: 100%; max-width: 280px; box-sizing: border-box;
+    padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line2); background: #fff; color: var(--ink); text-align: center; }
+  .lock button { display: block; margin: 12px auto 0; font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .1em;
+    min-width: 140px; min-height: 44px; border-radius: 12px; border: 0; background: var(--navy); color: var(--cream); cursor: pointer; }
+  .lk-m { margin: 10px 0 0; min-height: 1.4em; font-size: 13px; color: var(--red); }
   /* 判定ボタン（印はここでだけ付ける。□は表示だけ） */
   .judge { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; font-family: var(--sans); }
   .judge button { font: inherit; font-size: 15px; font-weight: 700; min-height: 46px; border-radius: 12px;
@@ -300,7 +313,7 @@
       <a class="back" href="./">‹ 戻る</a>
       <button id="setBtn" aria-label="設定"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
-    <h1 class="disp"><span class="eb">Corporate Law · Short-Answer Practice</span>企業法 短答対策問題集</h1>
+    <h1 class="disp"><span class="eb">Auditing · Review Questions</span>監査論 確認問題集</h1>
     <section class="prog" aria-label="進み具合">
       <div class="ring" aria-hidden="true">
         <svg viewBox="0 0 64 64"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d9a3"/><stop offset="1" stop-color="#b98f4e"/></linearGradient></defs>
@@ -349,6 +362,7 @@
   <div id="tree">
 
   </div>
+
   <p id="none" hidden>該当する問題はありません</p>
 </main>
 <div id="setting" hidden>
@@ -396,6 +410,51 @@
   </div>
 </div>
 <script>
+  // 鍵付きの問題集：暗号にした中身（#enc）を、この端末に覚えた鍵か、合言葉から作った鍵で開いて #tree に入れる。
+  // 鍵はこのサイトで共通（合言葉は private のリポジトリの site_key.txt）。端末ごとに最初の1回だけ合言葉を入れる
+  async function unlockTree() {
+    var enc = document.getElementById("enc");
+    if (!enc) return;
+    var p = JSON.parse(enc.textContent), box = document.getElementById("lock"), KK = "kigyoho-site-key";
+    function bytes(t) { var b = atob(t), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+    function b64(u) { var t = ""; for (var i = 0; i < u.length; i++) t += String.fromCharCode(u[i]); return btoa(t); }
+    async function open(raw) {
+      try {
+        var key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+        return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(p.iv) }, key, bytes(p.ct)));
+      } catch (e) { return null; }
+    }
+    var saved = null;
+    try { saved = localStorage.getItem(KK); } catch (e) {}
+    var html = saved ? await open(bytes(saved)) : null;
+    if (html === null) {
+      var form = document.getElementById("lockForm"), inp = document.getElementById("lockPass"), msg = document.getElementById("lockMsg");
+      box.hidden = false;
+      html = await new Promise(function (done) {
+        form.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          // 大文字・全角・空白・ハイフンの違いは気にしない（build.py の site_key と同じ）
+          var pass = inp.value.normalize("NFKC").toLowerCase().replace(/[\s\-\u2010-\u2015\u30fc]/g, "");
+          if (!pass) return;
+          msg.textContent = "確かめています…";
+          try {
+            var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
+            var raw = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256",
+              salt: new TextEncoder().encode(p.salt), iterations: p.iter }, base, 256));
+            var t = await open(raw);
+            if (t === null) { msg.textContent = "合言葉が違います"; return; }
+            try { localStorage.setItem(KK, b64(raw)); } catch (e2) {}
+            done(t);
+          } catch (e3) { msg.textContent = "この端末では開けませんでした（" + e3 + "）"; }
+        });
+        inp.focus();
+      });
+      box.hidden = true;
+    }
+    document.getElementById("tree").innerHTML = html;
+  }
+(async function () {
+  await unlockTree();
   // 文字の設定（この端末に保存）
   var setting = document.getElementById("setting");
   document.getElementById("setBtn").onclick = function () { setting.hidden = false; };
@@ -466,7 +525,7 @@
   document.querySelectorAll("#tree .hbtn").forEach(function (b) {
     b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); slideHint(b); });
   });
-  var KEY = "kigyoho-tanto-web-open";
+  var KEY = "kigyoho-audit-kakunin-web-open";
   function save() {
     var keys = [];
     document.querySelectorAll("#tree details.h[open]").forEach(function (d) { keys.push(d.dataset.key); });
@@ -491,8 +550,8 @@
   // ・消さない：□を全部空に戻しても {v:["","",""], t} として残す。見出しが無くなった問題の記録も残す
   // ・合わせ方：問題ごとに t の新しい方を採る（空の端末・古い端末と同期しても、新しい記録は消えない）
   // ・クラウド（DayFlow と同じ Supabase の表）に、本体と日付ごとのバックアップを置く。操作は不要（自動で同期）
-  var CLOUD = "kigyoho:tanto-marks";   // 全端末で共通の保存先
-  var MKEY = "kigyoho-tanto-toc-marks", BKEY = "kigyoho-tanto-backup-day";
+  var CLOUD = "kigyoho:audit-kakunin-marks";   // 全端末で共通の保存先
+  var MKEY = "kigyoho-audit-kakunin-toc-marks", BKEY = "kigyoho-audit-kakunin-backup-day";
   // ---- 復習の計算（web確認問題・入口ページで共通。build.py の SR_JS） ----
   var SUPA_URL = "https://bspylkvejufqinglwfga.supabase.co";
   var SUPA_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzcHlsa3ZlanVmcWluZ2x3ZmdhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1MDc5MTAsImV4cCI6MjA5NTA4MzkxMH0.L9yyNoOQQ_hsBPAyut32d3rdgvW1W2mGffHRK2ZaH8w";
@@ -789,7 +848,7 @@
       if (changed) await cloudPut(CLOUD, { marks: merged });
       var day = today();
       if (changed || lsGet(BKEY) !== day) {         // 日付ごとのバックアップ（その日の最新）
-        await cloudPut("kigyoho-tanto-backup:" + day, { marks: merged });
+        await cloudPut("kigyoho-audit-kakunin-backup:" + day, { marks: merged });
         lsSet(BKEY, day);
       }
       status("ok");
@@ -806,7 +865,7 @@
 
   sync();
   // 絞り込み：印（すべて／今日の復習／×の数）と回。該当する問題を含む見出しは開く（問題そのものは開かない）
-  var FKEY = "kigyoho-tanto-web-filter", fm = "all", fl = "", per = document.getElementById("oldPer");
+  var FKEY = "kigyoho-audit-kakunin-web-filter", fm = "all", fl = "", per = document.getElementById("oldPer");
   var fMode = document.getElementById("fMode"), fLes = document.getElementById("fLes");
   function hit(q) {
     if (fl && q.dataset.l !== fl) return false;
@@ -907,7 +966,7 @@
     document.getElementById("tPg").textContent = pg ? pg.textContent : "";
     document.getElementById("tAdv").hidden = !q.querySelector(".adv");
     document.getElementById("tLes").textContent = q.dataset.l;
-    document.getElementById("tQ").textContent = q.querySelector(".qt").textContent;
+    document.getElementById("tQ").innerHTML = q.querySelector(".qt").innerHTML;   // 問題文の改行も残す
     document.getElementById("tA").innerHTML = q.querySelector(".atext").innerHTML;
     var hn = q.querySelector(".hint"), hb = document.getElementById("tHintBtn"), hx = document.getElementById("tHint");
     if (hx._anim) { hx._anim.cancel(); hx._anim = null; hx.style.overflow = ""; }
@@ -966,9 +1025,10 @@
       location.href = a.getAttribute("href") + "?v=" + Date.now();
     });
   });
+})();
 </script>
 <script>
-  var APP_VERSION = "c3979e09d3a9";
+  var APP_VERSION = "b233855ca88e";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });

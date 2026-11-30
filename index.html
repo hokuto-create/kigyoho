@@ -122,6 +122,40 @@
     font-size: 14px; color: var(--ink2); background: var(--card); }
   .lp { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--gold-d);
     border: 1px solid rgba(163, 125, 69, .5); border-radius: 999px; padding: 3px 9px; }
+  /* 問題集が2つ以上の科目：問題集ごとのカード（上＝その問題集を開く、下の帯＝今日の復習） */
+  .setc { position: relative; margin-bottom: 12px; border-radius: 18px; background: var(--card); border: 1px solid rgba(176, 138, 79, .35);
+    overflow: hidden; box-shadow: 0 2px 4px rgba(27, 38, 68, .06), 0 10px 26px rgba(27, 38, 68, .1); }
+  .setc:first-child { box-shadow: 0 2px 4px rgba(27, 38, 68, .06), 0 16px 36px rgba(27, 38, 68, .14); }
+  .setc::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; z-index: 1;
+    background: linear-gradient(180deg, #e7cd94, #b38a4b); }
+  .sm { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 16px; padding: 16px 18px 14px 24px;
+    text-decoration: none; color: var(--ink); }
+  .sm .fe, .sm .ft, .sm .fd { grid-column: 1; }
+  .sm .fe { font-family: var(--serif-en); font-style: italic; font-size: 14px; letter-spacing: .14em; color: var(--gold-d); }
+  .sm .ft { font-size: 21px; font-weight: 700; letter-spacing: .06em; line-height: 1.35; }
+  .sm .fd { font-size: 12.5px; color: var(--ink2); margin-top: 2px; }
+  .sm .fn { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 58px; height: 58px; border-radius: 50%; background: var(--navy); color: var(--cream); font-size: 10.5px;
+    box-shadow: inset 0 0 0 1px rgba(220, 192, 138, .55), inset 0 0 0 4px var(--navy), inset 0 0 0 5px rgba(220, 192, 138, .3); }
+  .sm .fn b { font-family: var(--serif-en); font-size: 23px; font-weight: 600; line-height: 1; }
+  .st { display: flex; align-items: baseline; gap: 10px; padding: 9px 18px 10px 24px; border-top: 1px solid var(--line);
+    text-decoration: none; color: var(--ink); background: var(--tint); font-size: 13px; }
+  .st .stl { font-weight: 700; color: var(--ink2); letter-spacing: .06em; }
+  .st .stn { font-weight: 700; white-space: nowrap; }
+  .st .stn b { font-family: var(--serif-en); font-size: 22px; font-weight: 600; line-height: 1; margin-right: 2px; }
+  .st.go .stn::after { content: " ›"; color: var(--gold-d); }
+  .st .stw { margin-left: auto; font-size: 11.5px; color: var(--mute); }
+  .sm:active, .st:active { background: #f3ecdf; }
+  .multi .rv { margin-top: 0; }
+  /* 回ごとの行（問題集が2つ以上）：その回の問題がある問題集のピル（押すとその問題集のその回） */
+  .les li.mx { align-items: center; gap: 12px; padding: 12px 14px 12px 16px; }
+  .mx .ln { padding-right: 12px; }
+  .mx .lt { min-width: 0; }
+  .lps { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
+  .les .lpl { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 11px; border-radius: 999px; font-size: 12.5px;
+    font-weight: 700; letter-spacing: .04em; color: var(--gold-d); border: 1px solid rgba(163, 125, 69, .5); background: #fff; }
+  .lpl b { font-family: var(--serif-en); font-size: 15px; font-weight: 600; color: var(--ink); }
+  @media (min-width: 560px) { ul.mxl { grid-template-columns: 1fr; } }   /* ピルが並ぶので1列のまま */
   /* 前に使っていた問題集（その科目の部分のいちばん下に小さく。ページ・記録はそのまま残っている） */
   .arc { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 30px; padding: 11px 16px;
     border-radius: 12px; border: 1px dashed var(--line2); color: var(--ink2); text-decoration: none; font-size: 13.5px; }
@@ -167,7 +201,7 @@
 <header class="cover">
   <div class="wrap">
     <div class="top"><span class="eb only" data-sub="mgmt">Management Accounting</span><span class="eb only" data-sub="law">Corporate Law</span><span class="eb only" data-sub="audit">Auditing</span><span class="date" id="date"></span></div>
-    <h1 class="disp"><span class="only" data-sub="mgmt">管理会計論</span><span class="only" data-sub="law">企業法</span><span class="only" data-sub="audit">監査論</span><small><span class="only" data-sub="mgmt">web確認問題</span><span class="only" data-sub="law">短答対策問題集</span><span class="only" data-sub="audit">web確認問題</span></small></h1>
+    <h1 class="disp"><span class="only" data-sub="mgmt">管理会計論</span><span class="only" data-sub="law">企業法</span><span class="only" data-sub="audit">監査論</span><small><span class="only" data-sub="mgmt">web確認問題</span><span class="only" data-sub="law">問題集</span><span class="only" data-sub="audit">問題集</span></small></h1>
     <p class="lead">公認会計士試験</p>
     <nav class="subj" aria-label="科目"><button class="disp" data-sub="mgmt">管理会計論<span class="bd" hidden></span></button><button class="disp" data-sub="law">企業法<span class="bd" hidden></span></button><button class="disp" data-sub="audit">監査論<span class="bd" hidden></span></button></nav>
   </div>
@@ -184,26 +218,43 @@
     <li data-name="基礎マスター 第1回"><a class="lm" data-fresh data-les="基礎マスター 第1回" href="mgmt.html"><span class="ln">01</span><span class="lt"><span class="lname disp">基礎マスター 第1回</span><span class="n">11問</span></span></a><a class="lpw" data-pdf href="pdf/管理会計論_基礎マスター 第1回.pdf" aria-label="基礎マスター 第1回の PDF"><span class="lp">PDF</span></a></li>
   </ul>
 </section>
-<section class="only" data-sub="law" data-counts="tanto_counts.json" data-cloud="kigyoho:tanto-marks" data-marks="kigyoho-tanto-toc-marks" data-q="">
-  <a class="feat" data-fresh data-les="" href="tanto.html"><span class="fe">Short-Answer Practice</span><span class="ft disp">企業法 <span class="nw">短答対策問題集</span></span><span class="fd">1問ずつ解いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
+<section class="only multi" data-sub="law">
+  <div class="setc" data-q="" data-cloud="kigyoho:law-tanto-marks" data-marks="kigyoho-law-tanto-toc-marks">
+    <a class="sm" data-fresh data-les="" href="law_tanto.html"><span class="fe">Short-Answer Practice</span><span class="ft disp">短答対策問題集</span><span class="fd">配られた問題集。1問ずつ解いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
+    <a class="st" data-fresh data-les="" data-f="today" href="law_tanto.html"><span class="stl">今日の復習</span><span class="stn"><b>–</b>問</span><span class="stw"></span></a>
+  </div>
+  <div class="setc" data-q="" data-cloud="kigyoho:law-yoten-marks" data-marks="kigyoho-law-yoten-toc-marks">
+    <a class="sm" data-fresh data-les="" href="law_yoten.html"><span class="fe">Key Points</span><span class="ft disp">短答要点問題集</span><span class="fd">問題集を解くための要点。1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
+    <a class="st" data-fresh data-les="" data-f="today" href="law_yoten.html"><span class="stl">今日の復習</span><span class="stn"><b>–</b>問</span><span class="stw"></span></a>
+  </div>
   <div class="rv">
-    <a class="rvt" data-fresh data-les="" data-f="today" href="tanto.html"><span class="rl">今日の復習</span><span class="rn"><b>–</b>問</span><span class="rw"></span></a>
+    <div class="rvt"><span class="rl">今日の合計</span><span class="rn"><b>–</b>問</span><span class="rw"></span></div>
     <div class="fcw"><div class="fch">これから7日間</div><div class="fc" role="list" aria-label="これから7日間の復習の数"></div></div>
   </div>
   <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶとその回の問題が開きます</small></h2>
   <p class="empty">まだ問題がありません</p>
   <a class="arc" data-fresh data-les="" href="toc.html"><span class="at"><span class="ae">Archive</span>これまでの一問一答（web確認問題）</span><span class="an">第1回〜第3回・66問 ›</span></a>
 </section>
-<section class="only" data-sub="audit" data-counts="audit_counts.json" data-cloud="kigyoho:audit-marks" data-marks="kigyoho-audit-toc-marks" data-q="16e9dfe9 5e840f5b 7bb4bd89 c45131cf 197eab2a e6dfc8ff 39f4f88c 39d133ad f0cc8aed 68cb8750 0aa9e532 74e1dc12 8a56ebdc 93820221 e4ea812f 8f204ef7 2fb2f1f8 aa379a25 be2f4e21 6218c1a3 3d2cab17 e77b2009 24fef6e2">
-  <a class="feat" data-fresh data-les="" href="audit.html"><span class="fe">Web Review</span><span class="ft disp">監査論 <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>23</b>問</span></a>
+<section class="only multi" data-sub="audit">
+  <div class="setc" data-q="" data-cloud="kigyoho:audit-kakunin-marks" data-marks="kigyoho-audit-kakunin-toc-marks">
+    <a class="sm" data-fresh data-les="" href="audit_kakunin.html"><span class="fe">Review Questions</span><span class="ft disp">確認問題集</span><span class="fd">配られた問題集。1問ずつ解いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
+    <a class="st" data-fresh data-les="" data-f="today" href="audit_kakunin.html"><span class="stl">今日の復習</span><span class="stn"><b>–</b>問</span><span class="stw"></span></a>
+  </div>
+  <div class="setc" data-q="" data-cloud="kigyoho:audit-tanto-marks" data-marks="kigyoho-audit-tanto-toc-marks">
+    <a class="sm" data-fresh data-les="" href="audit_tanto.html"><span class="fe">Short-Answer Practice</span><span class="ft disp">短答対策問題集</span><span class="fd">配られた問題集。1問ずつ解いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
+    <a class="st" data-fresh data-les="" data-f="today" href="audit_tanto.html"><span class="stl">今日の復習</span><span class="stn"><b>–</b>問</span><span class="stw"></span></a>
+  </div>
+  <div class="setc" data-q="" data-cloud="kigyoho:audit-yoten-marks" data-marks="kigyoho-audit-yoten-toc-marks">
+    <a class="sm" data-fresh data-les="" href="audit_yoten.html"><span class="fe">Key Points</span><span class="ft disp">短答要点問題集</span><span class="fd">問題集を解くための要点。1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
+    <a class="st" data-fresh data-les="" data-f="today" href="audit_yoten.html"><span class="stl">今日の復習</span><span class="stn"><b>–</b>問</span><span class="stw"></span></a>
+  </div>
   <div class="rv">
-    <a class="rvt" data-fresh data-les="" data-f="today" href="audit.html"><span class="rl">今日の復習</span><span class="rn"><b>–</b>問</span><span class="rw"></span></a>
+    <div class="rvt"><span class="rl">今日の合計</span><span class="rn"><b>–</b>問</span><span class="rw"></span></div>
     <div class="fcw"><div class="fch">これから7日間</div><div class="fc" role="list" aria-label="これから7日間の復習の数"></div></div>
   </div>
   <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶとその回の問題が開きます</small></h2>
-  <ul class="les">
-    <li data-name="入門 第1回"><a class="lm" data-fresh data-les="入門 第1回" href="audit.html"><span class="ln">01</span><span class="lt"><span class="lname disp">入門 第1回</span><span class="n">23問</span></span></a><a class="lpw" data-pdf href="pdf/監査論_入門 第1回.pdf" aria-label="入門 第1回の PDF"><span class="lp">PDF</span></a></li>
-  </ul>
+  <p class="empty">まだ問題がありません</p>
+  <a class="arc" data-fresh data-les="" href="audit.html"><span class="at"><span class="ae">Archive</span>これまでの一問一答（web確認問題）</span><span class="an">入門 第1回・23問 ›</span></a>
 </section>
 </main>
 <script>
@@ -270,13 +321,22 @@
   }
   // 入口ページ自体が古いキャッシュでも、問題数は毎回最新の counts.json（科目ごと）から表示し直す
   function refreshCounts() {
-    document.querySelectorAll("section[data-counts]").forEach(function (sec) {
-      fetch(sec.getAttribute("data-counts") + "?v=" + Date.now(), { cache: "no-store" })
+    var byFile = {};
+    document.querySelectorAll("[data-counts]").forEach(function (el) {
+      var f = el.getAttribute("data-counts");
+      (byFile[f] = byFile[f] || []).push(el);
+    });
+    Object.keys(byFile).forEach(function (f) {
+      fetch(f + "?v=" + Date.now(), { cache: "no-store" })
         .then(function (r) { return r.json(); })
         .then(function (counts) {
-          sec.querySelectorAll("li[data-name]").forEach(function (li) {
-            var name = li.getAttribute("data-name");
-            if (name in counts) li.querySelector(".n").textContent = counts[name] + "問";
+          byFile[f].forEach(function (el) {
+            // 回のピル（data-name つき）は数だけ、科目の部分は回のカードの「N問」
+            var items = el.hasAttribute("data-name") ? [el] : el.querySelectorAll("li[data-name]");
+            Array.prototype.forEach.call(items, function (li) {
+              var name = li.getAttribute("data-name"), n = li.querySelector(".n");
+              if (n && name in counts) n.textContent = counts[name] + (li.tagName === "LI" ? "問" : "");
+            });
           });
         })
         .catch(function () {});
@@ -393,11 +453,13 @@
   // この端末の記録ですぐ出し、クラウドの記録を取り直したら出し直す（入口ページからは記録を書き換えない）
   function capNow() { try { return +localStorage.getItem("kigyoho-daily-cap") || 0; } catch (e) { return 0; } }
   function localMarks(sec) { try { return merge(JSON.parse(localStorage.getItem(sec.dataset.marks)) || {}, {}); } catch (e) { return {}; } }
-  var cloudMarks = {};
-  function showReview(sec, marks) {
-    var byH = {}, t = today(), W = "日月火水木金土";
+  var cloudMarks = {};             // 同期の保存先ごとの、クラウドの記録
+  // 問題集1つ分：今日の復習の数（1日の上限も問題集のページと同じ）と、これから7日間の数
+  function setReview(el) {
+    var marks = merge(localMarks(el), cloudMarks[el.dataset.cloud] || {});
+    var byH = {}, t = today();
     Object.keys(marks).forEach(function (k) { byH[hid(k)] = k; });
-    var list = (sec.dataset.q ? sec.dataset.q.split(" ") : []).map(function (h) {
+    var list = (el.dataset.q ? el.dataset.q.split(" ") : []).map(function (h) {
       var k = byH[h];
       return k ? { id: k, m: marks[k] } : { id: h, m: null };
     });
@@ -407,15 +469,36 @@
       var L = ladder(x.m, x.id), k = L.due === null ? -1 : daysBetween(t, L.due);
       if (k >= 1 && k <= 6) days[k]++;
     });
+    // 問題集のカードの「今日の復習」（問題集が2つ以上の科目。押すとその問題集を「今日の復習」で開く）
+    var st = el.querySelector(":scope > .st");
+    if (st) {
+      st.querySelector(".stn").innerHTML = n0 ? "<b>" + n0 + "</b>問" : (td.solved ? "完了 ✓" : "なし");
+      st.querySelector(".stw").textContent = td.wait ? "ほか " + td.wait + "問は明日以降" : "";
+      st.classList.toggle("go", n0 > 0);
+      st.setAttribute("data-f", n0 ? "today" : "");
+    }
+    return { n0: n0, days: days, wait: td.wait, solved: td.solved };
+  }
+  // 科目の部分：問題集ごとの数を足して、タブの数・今日の復習・これから7日間を出す
+  function showSection(sec) {
+    var els = sec.hasAttribute("data-q") ? [sec] : Array.prototype.slice.call(sec.querySelectorAll(".setc[data-q]"));
+    var n0 = 0, wait = 0, solved = 0, days = [0, 0, 0, 0, 0, 0, 0], t = today(), W = "日月火水木金土";
+    els.forEach(function (el) {
+      var r = setReview(el);
+      n0 += r.n0; wait += r.wait; solved += r.solved;
+      r.days.forEach(function (n, k) { days[k] += n; });
+    });
     // タブの数
     var bd = document.querySelector('.subj button[data-sub="' + sec.dataset.sub + '"] .bd');
     bd.textContent = n0; bd.hidden = !n0;
-    // 今日の復習（押すと、その科目を「今日の復習」で開く。ないときは、ふつうに開く）
+    // 今日の復習（問題集が1つなら、押すとその問題集を「今日の復習」で開く。2つ以上なら合計だけ）
     var a = sec.querySelector(".rvt");
-    a.querySelector(".rn").innerHTML = n0 ? "<b>" + n0 + "</b>問" : (td.solved ? "完了 ✓" : "なし");
-    a.querySelector(".rw").textContent = td.wait ? "ほか " + td.wait + "問は明日以降" : "";
-    a.classList.toggle("go", n0 > 0);
-    a.setAttribute("data-f", n0 ? "today" : "");
+    a.querySelector(".rn").innerHTML = n0 ? "<b>" + n0 + "</b>問" : (solved ? "完了 ✓" : "なし");
+    a.querySelector(".rw").textContent = wait ? "ほか " + wait + "問は明日以降" : "";
+    if (a.tagName === "A") {
+      a.classList.toggle("go", n0 > 0);
+      a.setAttribute("data-f", n0 ? "today" : "");
+    }
     // これから7日間：今日の値と、一番多い日の値だけ数字で出す（各日の数は棒を押す・なぞると出る）
     var fc = sec.querySelector(".fc"), max = Math.max.apply(null, days), peak = days.indexOf(max);
     fc.textContent = "";
@@ -460,11 +543,13 @@
     document.querySelectorAll(".fcc.on").forEach(function (c) { c.classList.remove("on"); });
   });
   function refreshReviews() {
-    document.querySelectorAll("section[data-q]").forEach(function (sec) {
-      showReview(sec, merge(localMarks(sec), cloudMarks[sec.dataset.sub] || {}));
-      cloudGet(sec.dataset.cloud).then(function (c) {
-        cloudMarks[sec.dataset.sub] = (c && c.marks) || {};
-        showReview(sec, merge(localMarks(sec), cloudMarks[sec.dataset.sub]));
+    var secs = document.querySelectorAll("section[data-sub]"), clouds = {};
+    secs.forEach(showSection);
+    document.querySelectorAll("[data-cloud]").forEach(function (el) { clouds[el.dataset.cloud] = 1; });
+    Object.keys(clouds).forEach(function (c) {
+      cloudGet(c).then(function (d) {
+        cloudMarks[c] = (d && d.marks) || {};
+        secs.forEach(showSection);
       }).catch(function () {});        // つながらないときは、この端末の記録のまま
     });
   }
@@ -473,7 +558,7 @@
   window.addEventListener("pageshow", function (e) { if (e.persisted) refreshReviews(); });
 </script>
 <script>
-  var APP_VERSION = "cc6b001a645e";
+  var APP_VERSION = "c0068f7699cc";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
