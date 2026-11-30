@@ -1,34 +1,63 @@
-import csv, html, json, re, subprocess, pathlib, shutil, hashlib
+import csv, html, json, re, subprocess, pathlib, shutil, hashlib, hmac, base64, os, unicodedata, functools
 
 BASE = pathlib.Path(__file__).parent
 PDF_DIR = BASE / "pdf"
 FONT = "Noto Sans CJK JP"
 
-# 科目（問題集）。ファイル名・同期の保存先は、一度決めたら変えない（記録を引き継ぐため）。
+# 問題集。tab が同じものは、入口ページの1つのタブ（科目）にまとめる（タブの id は、端末に保存する「選んでいる科目」に使う）。
+# ファイル名・同期の保存先は、一度決めたら変えない（記録を引き継ぐため）。
 #   csv＝問題データ、page＝問題集のページ、counts＝入口ページの問題数、pdf＝PDF のファイル名の頭（None＝PDF を作らない）
 #   ls＝この端末の保存（localStorage）のキーの頭、cloud＝□の記録の同期の保存先、backup＝日付ごとのバックアップのキーの頭
-#   set＝問題集の名前（なければ web確認問題）、set_en＝その英字の飾り（なければ Web Review）
-#   archive＝前に使っていた問題集。入口ページのタブには出さず、その科目（archive の id）の部分のいちばん下に小さく出すだけ
-SUBJECTS = [  # この順に入口ページの切り替えに並ぶ（archive は除く）
-    {"id": "mgmt", "name": "管理会計論", "en": "Management Accounting", "csv": "mgmt_questions.csv", "page": "mgmt.html",
+#   set＝問題集の名前（なければ web確認問題）、set_en＝その英字の飾り（なければ Web Review）、short＝短い名前（回のカード・出典）
+#   lock＝中身を鍵付きにする（元データは private のリポジトリ DATA に置き、サイトには暗号にしたものだけを載せる。問題の ID は n:No）
+#   role＝book（配られた問題集。問題文と答えをそのまま）／yoten（短答要点問題集。同じ科目の book の問題を全部解けるように作る）
+#   archive＝前に使っていた問題集。タブには出さず、その科目の部分のいちばん下に小さく出すだけ（ページ・PDF・記録はそのまま）
+SUBJECTS = [
+    {"id": "mgmt", "tab": "mgmt", "name": "管理会計論", "en": "Management Accounting", "csv": "mgmt_questions.csv", "page": "mgmt.html",
      "counts": "mgmt_counts.json", "pdf": "管理会計論", "ls": "kigyoho-mgmt", "cloud": "kigyoho:mgmt-marks",
      "backup": "kigyoho-mgmt-backup"},
-    # 企業法は、配られた短答対策問題集を基本の問題集にする（2026-11-30 から）
-    {"id": "law", "name": "企業法", "en": "Corporate Law", "set": "短答対策問題集", "set_en": "Short-Answer Practice",
-     "csv": "tanto_questions.csv", "page": "tanto.html", "counts": "tanto_counts.json", "pdf": None,
-     "ls": "kigyoho-tanto", "cloud": "kigyoho:tanto-marks", "backup": "kigyoho-tanto-backup"},
-    # 企業法の前の一問一答（web確認問題 第1〜3回）。最初からある問題集なので、ファイル名・保存先は最初のまま。記録ごと残す
-    {"id": "law-qa", "archive": "law", "name": "企業法", "en": "Corporate Law", "csv": "questions.csv", "page": "toc.html",
+    # 企業法（2026-11-30 から）：配られた短答対策問題集を基本にして、それを解くための短答要点問題集を作る
+    {"id": "law-tanto", "tab": "law", "name": "企業法", "en": "Corporate Law", "set": "短答対策問題集", "set_en": "Short-Answer Practice",
+     "short": "短答", "role": "book", "lock": True, "csv": "law_tanto.csv", "page": "law_tanto.html", "counts": "law_tanto_counts.json",
+     "pdf": None, "ls": "kigyoho-law-tanto", "cloud": "kigyoho:law-tanto-marks", "backup": "kigyoho-law-tanto-backup"},
+    {"id": "law-yoten", "tab": "law", "name": "企業法", "en": "Corporate Law", "set": "短答要点問題集", "set_en": "Key Points",
+     "short": "要点", "role": "yoten", "lock": True, "csv": "law_yoten.csv", "page": "law_yoten.html", "counts": "law_yoten_counts.json",
+     "pdf": None, "ls": "kigyoho-law-yoten", "cloud": "kigyoho:law-yoten-marks", "backup": "kigyoho-law-yoten-backup"},
+    # 企業法のこれまでの一問一答（web確認問題 第1〜3回）。最初からある問題集なので、ファイル名・保存先は最初のまま
+    {"id": "law-qa", "tab": "law", "archive": True, "name": "企業法", "en": "Corporate Law", "csv": "questions.csv", "page": "toc.html",
      "counts": "counts.json", "pdf": "企業法", "ls": "kigyoho", "cloud": "kigyoho:marks", "backup": "kigyoho-backup"},
-    {"id": "audit", "name": "監査論", "en": "Auditing", "csv": "audit_questions.csv", "page": "audit.html",
-     "counts": "audit_counts.json", "pdf": "監査論", "ls": "kigyoho-audit", "cloud": "kigyoho:audit-marks",
+    # 監査論（2026-11-30 から）：配られた確認問題集・短答対策問題集と、それを解くための短答要点問題集
+    {"id": "audit-kakunin", "tab": "audit", "name": "監査論", "en": "Auditing", "set": "確認問題集", "set_en": "Review Questions",
+     "short": "確認", "role": "book", "lock": True, "csv": "audit_kakunin.csv", "page": "audit_kakunin.html",
+     "counts": "audit_kakunin_counts.json", "pdf": None, "ls": "kigyoho-audit-kakunin", "cloud": "kigyoho:audit-kakunin-marks",
+     "backup": "kigyoho-audit-kakunin-backup"},
+    {"id": "audit-tanto", "tab": "audit", "name": "監査論", "en": "Auditing", "set": "短答対策問題集", "set_en": "Short-Answer Practice",
+     "short": "短答", "role": "book", "lock": True, "csv": "audit_tanto.csv", "page": "audit_tanto.html", "counts": "audit_tanto_counts.json",
+     "pdf": None, "ls": "kigyoho-audit-tanto", "cloud": "kigyoho:audit-tanto-marks", "backup": "kigyoho-audit-tanto-backup"},
+    {"id": "audit-yoten", "tab": "audit", "name": "監査論", "en": "Auditing", "set": "短答要点問題集", "set_en": "Key Points",
+     "short": "要点", "role": "yoten", "lock": True, "csv": "audit_yoten.csv", "page": "audit_yoten.html", "counts": "audit_yoten_counts.json",
+     "pdf": None, "ls": "kigyoho-audit-yoten", "cloud": "kigyoho:audit-yoten-marks", "backup": "kigyoho-audit-yoten-backup"},
+    # 監査論のこれまでの web確認問題（入門 第1回）。ファイル名・保存先は最初のまま
+    {"id": "audit-qa", "tab": "audit", "archive": True, "name": "監査論", "en": "Auditing", "csv": "audit_questions.csv",
+     "page": "audit.html", "counts": "audit_counts.json", "pdf": "監査論", "ls": "kigyoho-audit", "cloud": "kigyoho:audit-marks",
      "backup": "kigyoho-audit-backup"},
 ]
-TABS = [x for x in SUBJECTS if not x.get("archive")]  # 入口ページのタブに出す科目
+TABS = list(dict.fromkeys(x["tab"] for x in SUBJECTS))  # 入口ページのタブ（科目）の順
+DEFAULT_SUB = "law"  # 科目をまだ選んだことのない端末で最初に出すタブ
+
+# 鍵付き（lock）の問題集の元データ（private のリポジトリ）。合言葉は DATA/site_key.txt（公開のリポジトリには置かない）
+DATA = pathlib.Path(os.environ.get("KIGYOHO_DATA") or (BASE.parent / "kigyoho-data"))
+LOCK_DIR = BASE / "lock"  # 暗号にした中身。公開してよいもの（暗号・回の名前・問題数・ID の短い印）だけを置く
+LOCK_SALT, LOCK_ITER = "kigyoho:site-key:v1", 600000  # 合言葉から鍵を作るとき（PBKDF2-SHA256）。変えると全端末で入れ直しになる
+
+
+def tab_sets(tab, archive=False):
+    """そのタブ（科目）の問題集（archive=True なら前に使っていた問題集）"""
+    return [x for x in SUBJECTS if x["tab"] == tab and bool(x.get("archive")) == archive]
 
 
 def set_name(sub):
-    """問題集の名前（web確認問題・短答対策問題集）"""
+    """問題集の名前（web確認問題・短答対策問題集など）"""
     return sub.get("set", "web確認問題")
 
 
@@ -36,7 +65,21 @@ def set_html(sub):
     """問題集の名前の飾り付き（web確認問題は「web」を英字の斜体に）"""
     n = set_name(sub)
     return "<em>web</em>確認問題" if n == "web確認問題" else html.escape(n)
-DEFAULT_SUB = "law"  # 科目をまだ選んだことのない端末で最初に出す科目
+
+
+def csv_path(sub):
+    """問題データの場所（鍵付きの問題集は private のリポジトリ）"""
+    return (DATA if sub.get("lock") else BASE) / sub["csv"]
+
+
+def qid(sub, q):
+    """問題の ID（記録のキー）。ふつうは q:問題文。鍵付きの問題集は n:No（問題文を記録のキーに出さないため）"""
+    return "n:" + q["no"] if sub.get("lock") else "q:" + q["q"]
+
+
+def qhtml(q):
+    """問題文の HTML（改行の <br> だけ使える）"""
+    return html.escape(q).replace("&lt;br&gt;", "<br>")
 
 
 
@@ -44,7 +87,9 @@ def load(sub):
     """CSV を授業（lesson 行）ごとに分ける。戻り値は [(授業名, 行のリスト), ...]"""
     lessons = []
     h1 = h2 = None  # 授業をまたいで続く編・章の見出し
-    with open(BASE / sub["csv"], encoding="utf-8") as f:
+    if not csv_path(sub).exists():
+        return lessons
+    with open(csv_path(sub), encoding="utf-8") as f:
         for r in csv.DictReader(f):
             t = r["type"]
             if t == "lesson":
@@ -188,7 +233,7 @@ def render(sub, name, data, start=0):
             mark = ADV_MARK if adv else ""
             hcell = f'<td class="hint">{hint_html(hint)}</td>' if has_hint else ""
             tr = (f'<tr><td class="chk"><span class="box"></span><span class="box"></span><span class="box"></span></td><td class="no">{n}{mark}</td><td class="pg">{pg}</td>'
-                  f'<td class="q">{html.escape(q)}</td>{hcell}<td class="ans">{a}</td>'
+                  f'<td class="q">{qhtml(q)}</td>{hcell}<td class="ans">{a}</td>'
                   '</tr>')
             if pending:
                 bodies.append('<tbody class="keep">' + "".join(pending) + tr + '</tbody>')
@@ -347,6 +392,40 @@ __SUBCSS__
     font-size: 14px; color: var(--ink2); background: var(--card); }
   .lp { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--gold-d);
     border: 1px solid rgba(163, 125, 69, .5); border-radius: 999px; padding: 3px 9px; }
+  /* 問題集が2つ以上の科目：問題集ごとのカード（上＝その問題集を開く、下の帯＝今日の復習） */
+  .setc { position: relative; margin-bottom: 12px; border-radius: 18px; background: var(--card); border: 1px solid rgba(176, 138, 79, .35);
+    overflow: hidden; box-shadow: 0 2px 4px rgba(27, 38, 68, .06), 0 10px 26px rgba(27, 38, 68, .1); }
+  .setc:first-child { box-shadow: 0 2px 4px rgba(27, 38, 68, .06), 0 16px 36px rgba(27, 38, 68, .14); }
+  .setc::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; z-index: 1;
+    background: linear-gradient(180deg, #e7cd94, #b38a4b); }
+  .sm { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 16px; padding: 16px 18px 14px 24px;
+    text-decoration: none; color: var(--ink); }
+  .sm .fe, .sm .ft, .sm .fd { grid-column: 1; }
+  .sm .fe { font-family: var(--serif-en); font-style: italic; font-size: 14px; letter-spacing: .14em; color: var(--gold-d); }
+  .sm .ft { font-size: 21px; font-weight: 700; letter-spacing: .06em; line-height: 1.35; }
+  .sm .fd { font-size: 12.5px; color: var(--ink2); margin-top: 2px; }
+  .sm .fn { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 58px; height: 58px; border-radius: 50%; background: var(--navy); color: var(--cream); font-size: 10.5px;
+    box-shadow: inset 0 0 0 1px rgba(220, 192, 138, .55), inset 0 0 0 4px var(--navy), inset 0 0 0 5px rgba(220, 192, 138, .3); }
+  .sm .fn b { font-family: var(--serif-en); font-size: 23px; font-weight: 600; line-height: 1; }
+  .st { display: flex; align-items: baseline; gap: 10px; padding: 9px 18px 10px 24px; border-top: 1px solid var(--line);
+    text-decoration: none; color: var(--ink); background: var(--tint); font-size: 13px; }
+  .st .stl { font-weight: 700; color: var(--ink2); letter-spacing: .06em; }
+  .st .stn { font-weight: 700; white-space: nowrap; }
+  .st .stn b { font-family: var(--serif-en); font-size: 22px; font-weight: 600; line-height: 1; margin-right: 2px; }
+  .st.go .stn::after { content: " ›"; color: var(--gold-d); }
+  .st .stw { margin-left: auto; font-size: 11.5px; color: var(--mute); }
+  .sm:active, .st:active { background: #f3ecdf; }
+  .multi .rv { margin-top: 0; }
+  /* 回ごとの行（問題集が2つ以上）：その回の問題がある問題集のピル（押すとその問題集のその回） */
+  .les li.mx { align-items: center; gap: 12px; padding: 12px 14px 12px 16px; }
+  .mx .ln { padding-right: 12px; }
+  .mx .lt { min-width: 0; }
+  .lps { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
+  .les .lpl { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 11px; border-radius: 999px; font-size: 12.5px;
+    font-weight: 700; letter-spacing: .04em; color: var(--gold-d); border: 1px solid rgba(163, 125, 69, .5); background: #fff; }
+  .lpl b { font-family: var(--serif-en); font-size: 15px; font-weight: 600; color: var(--ink); }
+  @media (min-width: 560px) { ul.mxl { grid-template-columns: 1fr; } }   /* ピルが並ぶので1列のまま */
   /* 前に使っていた問題集（その科目の部分のいちばん下に小さく。ページ・記録はそのまま残っている） */
   .arc { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 30px; padding: 11px 16px;
     border-radius: 12px; border: 1px dashed var(--line2); color: var(--ink2); text-decoration: none; font-size: 13.5px; }
@@ -463,13 +542,22 @@ __SECTIONS__</main>
   }
   // 入口ページ自体が古いキャッシュでも、問題数は毎回最新の counts.json（科目ごと）から表示し直す
   function refreshCounts() {
-    document.querySelectorAll("section[data-counts]").forEach(function (sec) {
-      fetch(sec.getAttribute("data-counts") + "?v=" + Date.now(), { cache: "no-store" })
+    var byFile = {};
+    document.querySelectorAll("[data-counts]").forEach(function (el) {
+      var f = el.getAttribute("data-counts");
+      (byFile[f] = byFile[f] || []).push(el);
+    });
+    Object.keys(byFile).forEach(function (f) {
+      fetch(f + "?v=" + Date.now(), { cache: "no-store" })
         .then(function (r) { return r.json(); })
         .then(function (counts) {
-          sec.querySelectorAll("li[data-name]").forEach(function (li) {
-            var name = li.getAttribute("data-name");
-            if (name in counts) li.querySelector(".n").textContent = counts[name] + "問";
+          byFile[f].forEach(function (el) {
+            // 回のピル（data-name つき）は数だけ、科目の部分は回のカードの「N問」
+            var items = el.hasAttribute("data-name") ? [el] : el.querySelectorAll("li[data-name]");
+            Array.prototype.forEach.call(items, function (li) {
+              var name = li.getAttribute("data-name"), n = li.querySelector(".n");
+              if (n && name in counts) n.textContent = counts[name] + (li.tagName === "LI" ? "問" : "");
+            });
           });
         })
         .catch(function () {});
@@ -482,11 +570,13 @@ __SRJS__
   // この端末の記録ですぐ出し、クラウドの記録を取り直したら出し直す（入口ページからは記録を書き換えない）
   function capNow() { try { return +localStorage.getItem("kigyoho-daily-cap") || 0; } catch (e) { return 0; } }
   function localMarks(sec) { try { return merge(JSON.parse(localStorage.getItem(sec.dataset.marks)) || {}, {}); } catch (e) { return {}; } }
-  var cloudMarks = {};
-  function showReview(sec, marks) {
-    var byH = {}, t = today(), W = "日月火水木金土";
+  var cloudMarks = {};             // 同期の保存先ごとの、クラウドの記録
+  // 問題集1つ分：今日の復習の数（1日の上限も問題集のページと同じ）と、これから7日間の数
+  function setReview(el) {
+    var marks = merge(localMarks(el), cloudMarks[el.dataset.cloud] || {});
+    var byH = {}, t = today();
     Object.keys(marks).forEach(function (k) { byH[hid(k)] = k; });
-    var list = (sec.dataset.q ? sec.dataset.q.split(" ") : []).map(function (h) {
+    var list = (el.dataset.q ? el.dataset.q.split(" ") : []).map(function (h) {
       var k = byH[h];
       return k ? { id: k, m: marks[k] } : { id: h, m: null };
     });
@@ -496,15 +586,36 @@ __SRJS__
       var L = ladder(x.m, x.id), k = L.due === null ? -1 : daysBetween(t, L.due);
       if (k >= 1 && k <= 6) days[k]++;
     });
+    // 問題集のカードの「今日の復習」（問題集が2つ以上の科目。押すとその問題集を「今日の復習」で開く）
+    var st = el.querySelector(":scope > .st");
+    if (st) {
+      st.querySelector(".stn").innerHTML = n0 ? "<b>" + n0 + "</b>問" : (td.solved ? "完了 ✓" : "なし");
+      st.querySelector(".stw").textContent = td.wait ? "ほか " + td.wait + "問は明日以降" : "";
+      st.classList.toggle("go", n0 > 0);
+      st.setAttribute("data-f", n0 ? "today" : "");
+    }
+    return { n0: n0, days: days, wait: td.wait, solved: td.solved };
+  }
+  // 科目の部分：問題集ごとの数を足して、タブの数・今日の復習・これから7日間を出す
+  function showSection(sec) {
+    var els = sec.hasAttribute("data-q") ? [sec] : Array.prototype.slice.call(sec.querySelectorAll(".setc[data-q]"));
+    var n0 = 0, wait = 0, solved = 0, days = [0, 0, 0, 0, 0, 0, 0], t = today(), W = "日月火水木金土";
+    els.forEach(function (el) {
+      var r = setReview(el);
+      n0 += r.n0; wait += r.wait; solved += r.solved;
+      r.days.forEach(function (n, k) { days[k] += n; });
+    });
     // タブの数
     var bd = document.querySelector('.subj button[data-sub="' + sec.dataset.sub + '"] .bd');
     bd.textContent = n0; bd.hidden = !n0;
-    // 今日の復習（押すと、その科目を「今日の復習」で開く。ないときは、ふつうに開く）
+    // 今日の復習（問題集が1つなら、押すとその問題集を「今日の復習」で開く。2つ以上なら合計だけ）
     var a = sec.querySelector(".rvt");
-    a.querySelector(".rn").innerHTML = n0 ? "<b>" + n0 + "</b>問" : (td.solved ? "完了 ✓" : "なし");
-    a.querySelector(".rw").textContent = td.wait ? "ほか " + td.wait + "問は明日以降" : "";
-    a.classList.toggle("go", n0 > 0);
-    a.setAttribute("data-f", n0 ? "today" : "");
+    a.querySelector(".rn").innerHTML = n0 ? "<b>" + n0 + "</b>問" : (solved ? "完了 ✓" : "なし");
+    a.querySelector(".rw").textContent = wait ? "ほか " + wait + "問は明日以降" : "";
+    if (a.tagName === "A") {
+      a.classList.toggle("go", n0 > 0);
+      a.setAttribute("data-f", n0 ? "today" : "");
+    }
     // これから7日間：今日の値と、一番多い日の値だけ数字で出す（各日の数は棒を押す・なぞると出る）
     var fc = sec.querySelector(".fc"), max = Math.max.apply(null, days), peak = days.indexOf(max);
     fc.textContent = "";
@@ -549,11 +660,13 @@ __SRJS__
     document.querySelectorAll(".fcc.on").forEach(function (c) { c.classList.remove("on"); });
   });
   function refreshReviews() {
-    document.querySelectorAll("section[data-q]").forEach(function (sec) {
-      showReview(sec, merge(localMarks(sec), cloudMarks[sec.dataset.sub] || {}));
-      cloudGet(sec.dataset.cloud).then(function (c) {
-        cloudMarks[sec.dataset.sub] = (c && c.marks) || {};
-        showReview(sec, merge(localMarks(sec), cloudMarks[sec.dataset.sub]));
+    var secs = document.querySelectorAll("section[data-sub]"), clouds = {};
+    secs.forEach(showSection);
+    document.querySelectorAll("[data-cloud]").forEach(function (el) { clouds[el.dataset.cloud] = 1; });
+    Object.keys(clouds).forEach(function (c) {
+      cloudGet(c).then(function (d) {
+        cloudMarks[c] = (d && d.marks) || {};
+        secs.forEach(showSection);
       }).catch(function () {});        // つながらないときは、この端末の記録のまま
     });
   }
@@ -734,13 +847,16 @@ def sr_js():
 # ---------- web確認問題（一問一答を1問ずつ、web で） ----------
 def load_web(sub):
     """問題データ（questions.csv など）を 編→章→節→問題 の木にする（回をまたいで同じ編・章・節はまとめる）。
-    問題は {"lesson","no","page","q","a","adv","h"}（h＝ヒント（穴埋め）。なければ空）。頁が空欄の問題は直前の問題の頁を使う。"""
+    問題は {"lesson","no","page","q","a","adv","h","src"}（h＝ヒント（穴埋め）、src＝要点問題集の出典（問題集の問題番号）。なければ空）。
+    頁が空欄の問題は直前の問題の頁を使う。"""
     root = []
     lessons = []
     h1 = h2 = h3 = None
     page = ""
     lesson = ""
-    with open(BASE / sub["csv"], encoding="utf-8") as f:
+    if not csv_path(sub).exists():
+        return root, lessons
+    with open(csv_path(sub), encoding="utf-8") as f:
         for r in csv.DictReader(f):
             t = r["type"]
             if t == "lesson":
@@ -764,7 +880,7 @@ def load_web(sub):
                 page = (r["page"] or "").strip() or page
                 (h3 or h2 or h1)["qs"].append({"lesson": lesson, "no": r["no"], "page": page, "q": r["question"],
                                          "a": r["answer"], "adv": (r.get("level") or "").strip() == "上",
-                                         "h": (r.get("hint") or "").strip()})
+                                         "h": (r.get("hint") or "").strip(), "src": (r.get("src") or "").strip()})
     return root, lessons
 
 
@@ -772,16 +888,33 @@ def web_count(n):
     return len(n["qs"]) + sum(web_count(c) for c in n["children"])
 
 
-def web_ids(nodes):
-    """web確認問題の問題の ID（q:問題文）を、ページに並ぶ順（テキストの順）に"""
+def web_ids(nodes, sub):
+    """問題の ID（ふつうは q:問題文、鍵付きは n:No）を、ページに並ぶ順（テキストの順）に"""
     out = []
     for n in nodes:
-        out += ["q:" + q["q"] for q in n["qs"]]
-        out += web_ids(n["children"])
+        out += [qid(sub, q) for q in n["qs"]]
+        out += web_ids(n["children"], sub)
     return out
 
 
-def web_nodes(nodes, lv=1, parent=""):
+def web_qs(nodes):
+    """木の中の問題を、ページに並ぶ順に"""
+    out = []
+    for n in nodes:
+        out += n["qs"]
+        out += web_qs(n["children"])
+    return out
+
+
+SRC_RE = re.compile(r"(確認|短答)\s*([0-9０-９][0-9０-９A-Za-z\-ー－‐]*)")
+
+
+def src_refs(src):
+    """要点問題集の出典（例: 「短答1-3、確認2-1」）を [("短答", "1-3"), ("確認", "2-1")] に"""
+    return [(a, unicodedata.normalize("NFKC", b).replace("ー", "-").replace("‐", "-")) for a, b in SRC_RE.findall(src)]
+
+
+def web_nodes(nodes, sub, lv=1, parent=""):
     """lv1＝編、lv2＝章、lv3＝節。parent は1つ上の見出し（節の data-key を章ごとに分けるため）"""
     out = []
     for n in nodes:
@@ -792,14 +925,17 @@ def web_nodes(nodes, lv=1, parent=""):
             # ヒント（穴埋め）：問題の下の「ヒント」ボタンで開く（答えは開かない）。思い出せないときだけ見る
             hint = (f'<button type="button" class="hbtn" aria-expanded="false">ヒント</button>'
                     f'<div class="hint" hidden>{hint_html(q["h"])}</div>') if q["h"] else ""
+            # 要点問題集の出典（どの問題を解くための要点か）
+            src = "・".join(f"{a} {b}" for a, b in src_refs(q["src"]))
+            src = f'<span class="src">{html.escape(src)}</span>' if src else ""
             qs.append(f'<details class="q" data-l="{html.escape(q["lesson"])}"><summary><div class="qm">'
-                      f'<span class="ck" data-id="q:{html.escape(q["q"])}"><i></i><i></i><i></i></span>'
-                      f'<span class="no">No.{html.escape(q["no"])}</span>{pg}{adv}<span class="lad"></span></div>'
-                      f'<div class="qt">{html.escape(q["q"])}</div>{hint}</summary><div class="ans"><div class="atext">{q["a"]}</div>'
+                      f'<span class="ck" data-id="{html.escape(qid(sub, q))}"><i></i><i></i><i></i></span>'
+                      f'<span class="no">No.{html.escape(q["no"])}</span>{pg}{adv}{src}<span class="lad"></span></div>'
+                      f'<div class="qt">{qhtml(q["q"])}</div>{hint}</summary><div class="ans"><div class="atext">{q["a"]}</div>'
                       '<div class="judge"><button class="jx" data-r="x">× できなかった</button>'
                       '<button class="jo" data-r="o">○ できた</button>'
                       '<button class="jundo" data-r="">最後の印を消す</button></div></div></details>')
-        inner = "".join(qs) + web_nodes(n["children"], lv + 1, n["title"])
+        inner = "".join(qs) + web_nodes(n["children"], sub, lv + 1, n["title"])
         # 「第0編　入門生の…」の「第0編」は金色にする（狭い画面では全角スペースのところで折り返す）
         num, sp, rest = n["title"].partition("　")
         title = f'<span class="tn">{html.escape(num)}</span>{sp}{html.escape(rest)}' if sp else html.escape(n["title"])
@@ -982,6 +1118,19 @@ __BASE__
     .qt { font-size: 17px; }
     .atext { font-size: 16px; padding: 14px 18px; }
   }
+  /* 要点問題集の出典（どの問題を解くための要点か） */
+  .src { font-size: 12px; color: var(--mute); letter-spacing: .02em; }
+  /* 鍵付きの問題集の合言葉 */
+  .lock { margin: 26px 10px 10px; padding: 22px 18px 18px; border-radius: 16px; background: var(--card); border: 1px solid var(--line);
+    box-shadow: var(--shadow); text-align: center; font-family: var(--sans); }
+  .lock[hidden] { display: none; }
+  .lk-t { font-size: 18px; font-weight: 700; letter-spacing: .06em; color: var(--ink); }
+  .lk-d { margin: 8px 0 14px; font-size: 13px; line-height: 1.7; color: var(--ink2); }
+  .lock input { font: inherit; font-size: 18px; letter-spacing: .08em; width: 100%; max-width: 280px; box-sizing: border-box;
+    padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line2); background: #fff; color: var(--ink); text-align: center; }
+  .lock button { display: block; margin: 12px auto 0; font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .1em;
+    min-width: 140px; min-height: 44px; border-radius: 12px; border: 0; background: var(--navy); color: var(--cream); cursor: pointer; }
+  .lk-m { margin: 10px 0 0; min-height: 1.4em; font-size: 13px; color: var(--red); }
   /* 判定ボタン（印はここでだけ付ける。□は表示だけ） */
   .judge { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; font-family: var(--sans); }
   .judge button { font: inherit; font-size: 15px; font-weight: 700; min-height: 46px; border-radius: 12px;
@@ -1136,6 +1285,7 @@ __LESSONS__
   <div id="tree">
 __TREE__
   </div>
+__LOCK__
   <p id="none" hidden>該当する問題はありません</p>
 </main>
 <div id="setting" hidden>
@@ -1183,6 +1333,51 @@ __TREE__
   </div>
 </div>
 <script>
+  // 鍵付きの問題集：暗号にした中身（#enc）を、この端末に覚えた鍵か、合言葉から作った鍵で開いて #tree に入れる。
+  // 鍵はこのサイトで共通（合言葉は private のリポジトリの site_key.txt）。端末ごとに最初の1回だけ合言葉を入れる
+  async function unlockTree() {
+    var enc = document.getElementById("enc");
+    if (!enc) return;
+    var p = JSON.parse(enc.textContent), box = document.getElementById("lock"), KK = "kigyoho-site-key";
+    function bytes(t) { var b = atob(t), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+    function b64(u) { var t = ""; for (var i = 0; i < u.length; i++) t += String.fromCharCode(u[i]); return btoa(t); }
+    async function open(raw) {
+      try {
+        var key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+        return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(p.iv) }, key, bytes(p.ct)));
+      } catch (e) { return null; }
+    }
+    var saved = null;
+    try { saved = localStorage.getItem(KK); } catch (e) {}
+    var html = saved ? await open(bytes(saved)) : null;
+    if (html === null) {
+      var form = document.getElementById("lockForm"), inp = document.getElementById("lockPass"), msg = document.getElementById("lockMsg");
+      box.hidden = false;
+      html = await new Promise(function (done) {
+        form.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          // 大文字・全角・空白・ハイフンの違いは気にしない（build.py の site_key と同じ）
+          var pass = inp.value.normalize("NFKC").toLowerCase().replace(/[\\s\\-\\u2010-\\u2015\\u30fc]/g, "");
+          if (!pass) return;
+          msg.textContent = "確かめています…";
+          try {
+            var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
+            var raw = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256",
+              salt: new TextEncoder().encode(p.salt), iterations: p.iter }, base, 256));
+            var t = await open(raw);
+            if (t === null) { msg.textContent = "合言葉が違います"; return; }
+            try { localStorage.setItem(KK, b64(raw)); } catch (e2) {}
+            done(t);
+          } catch (e3) { msg.textContent = "この端末では開けませんでした（" + e3 + "）"; }
+        });
+        inp.focus();
+      });
+      box.hidden = true;
+    }
+    document.getElementById("tree").innerHTML = html;
+  }
+(async function () {
+  await unlockTree();
   // 文字の設定（この端末に保存）
   var setting = document.getElementById("setting");
   document.getElementById("setBtn").onclick = function () { setting.hidden = false; };
@@ -1590,7 +1785,7 @@ __SRJS__
     document.getElementById("tPg").textContent = pg ? pg.textContent : "";
     document.getElementById("tAdv").hidden = !q.querySelector(".adv");
     document.getElementById("tLes").textContent = q.dataset.l;
-    document.getElementById("tQ").textContent = q.querySelector(".qt").textContent;
+    document.getElementById("tQ").innerHTML = q.querySelector(".qt").innerHTML;   // 問題文の改行も残す
     document.getElementById("tA").innerHTML = q.querySelector(".atext").innerHTML;
     var hn = q.querySelector(".hint"), hb = document.getElementById("tHintBtn"), hx = document.getElementById("tHint");
     if (hx._anim) { hx._anim.cancel(); hx._anim = null; hx.style.overflow = ""; }
@@ -1649,26 +1844,113 @@ __SRJS__
       location.href = a.getAttribute("href") + "?v=" + Date.now();
     });
   });
+})();
 </script>
 </body>
 </html>
 """
 
 
-def build_web(sub):
-    root, lessons = load_web(sub)
+def build_web(sub, lessons, tree, lock="", n=0):
+    """問題集のページを作る。tree＝問題の木の HTML（鍵付きは空にして、lock に合言葉の欄と暗号を入れる）"""
     les = "\n".join(f'      <option value="{html.escape(l)}">{html.escape(l)}</option>' for l in lessons)
     page = (WEB_HTML.replace("__FONTS__", FONTS).replace("__BASE__", BASE_CSS)
             .replace("__NAME__", sub["name"]).replace("__EN__", sub["en"]).replace("__LS__", sub["ls"])
             .replace("__SETEN__", sub.get("set_en", "Web Review")).replace("__SETH__", set_html(sub)).replace("__SET__", set_name(sub))
             .replace("__CLOUD__", sub["cloud"]).replace("__BACKUP__", sub["backup"])
-            .replace("__TREE__", web_nodes(root)).replace("__LESSONS__", les).replace("__SRJS__", sr_js()))
+            .replace("__TREE__", tree).replace("__LOCK__", lock).replace("__LESSONS__", les).replace("__SRJS__", sr_js()))
     (BASE / sub["page"]).write_text(with_version(page), encoding="utf-8")
-    n = sum(web_count(x) for x in root)
-    print(f"{sub['name']} {set_name(sub)}: {n}問 → {sub['page']}")
-    return n
+    print(f"{sub['name']} {set_name(sub)}: {n}問 → {sub['page']}" + ("（鍵付き）" if sub.get("lock") else ""))
 
 
+# ---------- 鍵付きの問題集（中身を暗号にしてサイトに載せる。合言葉を入れた端末でだけ読める） ----------
+@functools.lru_cache(maxsize=None)
+def site_key():
+    """合言葉（private のリポジトリの site_key.txt）から、サイトで共通の鍵を作る（ページの unlockTree と同じ作り方）"""
+    f = DATA / "site_key.txt"
+    if not f.exists():
+        raise SystemExit(f"エラー: 合言葉のファイル {f} がありません（private のリポジトリ {DATA.name} を隣に置いてください）")
+    pw = re.sub(r"[\s\-\u2010-\u2015\u30fc]", "", unicodedata.normalize("NFKC", f.read_text(encoding="utf-8")).lower())
+    if len(pw) < 10:
+        raise SystemExit("エラー: 合言葉が短すぎます（10文字以上）")
+    return hashlib.pbkdf2_hmac("sha256", pw.encode(), LOCK_SALT.encode(), LOCK_ITER, 32)
+
+
+def encrypt(text):
+    """AES-GCM で暗号にする。初期化ベクトルは中身から決める（中身が同じなら同じ暗号になり、作り直しても版が変わらない）"""
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    except ImportError:
+        raise SystemExit("エラー: 暗号に cryptography が必要です（pip install cryptography）")
+    key, data = site_key(), text.encode("utf-8")
+    iv = hmac.new(hmac.new(key, b"iv", hashlib.sha256).digest(), data, hashlib.sha256).digest()[:12]
+    b64 = lambda b: base64.b64encode(b).decode()
+    return {"v": 1, "salt": LOCK_SALT, "iter": LOCK_ITER, "iv": b64(iv), "ct": b64(AESGCM(key).encrypt(iv, data, None))}
+
+
+def decrypt(enc):
+    """encrypt の逆（確かめ用）"""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    return AESGCM(site_key()).decrypt(base64.b64decode(enc["iv"]), base64.b64decode(enc["ct"]), None).decode("utf-8")
+
+
+LOCK_HTML = """  <div id="lock" class="lock" hidden><form id="lockForm" autocomplete="off">
+    <div class="lk-t">合言葉を入れてください</div>
+    <p class="lk-d">この問題集は、合言葉を入れた端末でだけ読めます。<br>この端末で一度入れると、次からは入れなくても開きます。</p>
+    <input id="lockPass" type="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="合言葉">
+    <button type="submit">開く</button>
+    <p id="lockMsg" class="lk-m" aria-live="polite"></p>
+  </form></div>
+  <script type="application/json" id="enc">__ENC__</script>"""
+
+
+def build_locked(sub):
+    """鍵付きの問題集：元データ（DATA）があれば暗号にして作り直す。なければ前に作った暗号（lock/）をそのまま使う"""
+    store = LOCK_DIR / f"{sub['id']}.json"
+    if csv_path(sub).exists():
+        root, les = load_web(sub)
+        qs = web_qs(root)
+        nos = [q["no"] for q in qs]
+        bad = sorted({x for x in nos if not x or nos.count(x) > 1})
+        if bad:
+            raise SystemExit(f"エラー: {sub['csv']} の No が空か、重なっています（No は問題の ID なので、問題集の中で1つずつ）: {bad}")
+        if any(not q["lesson"] for q in qs):
+            raise SystemExit(f"エラー: {sub['csv']} の先頭に lesson 行（例: lesson,,,第1回,）が必要です")
+        counts = {l: 0 for l in les}
+        for q in qs:
+            counts[q["lesson"]] += 1
+        meta = {"lessons": [[l, counts[l]] for l in les], "n": len(qs), "ids": [hid(i) for i in web_ids(root, sub)]}
+        tree = web_nodes(root, sub)
+        enc = encrypt(tree) if qs else None
+        if enc and decrypt(enc) != tree:
+            raise SystemExit(f"エラー: {sub['id']} の暗号を開き直すと中身が合いません")
+        LOCK_DIR.mkdir(exist_ok=True)
+        store.write_text(json.dumps({"meta": meta, "enc": enc}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    elif store.exists():
+        d = json.loads(store.read_text(encoding="utf-8"))
+        meta, enc = d["meta"], d["enc"]
+        print(f"注意: {sub['name']} {set_name(sub)} の元データ（{csv_path(sub)}）がないので、前に作った中身のまま出します")
+    else:
+        meta, enc = {"lessons": [], "n": 0, "ids": []}, None
+    lock = LOCK_HTML.replace("__ENC__", json.dumps(enc).replace("</", "<\\/")) if enc else ""
+    build_web(sub, [l for l, _ in meta["lessons"]], "", lock, meta["n"])
+    (BASE / sub["counts"]).write_text(json.dumps(dict(meta["lessons"]), ensure_ascii=False) + "\n", encoding="utf-8")
+    return {"sub": sub, "lessons": [tuple(x) for x in meta["lessons"]], "n": meta["n"], "hs": " ".join(meta["ids"]), "pdfs": {}}
+
+
+def check_cover():
+    """短答要点問題集が、同じ科目の配られた問題集（確認・短答）の問題を全部カバーしているか（出典の src で確かめる）"""
+    for tab in TABS:
+        sets = tab_sets(tab)
+        books = [x for x in sets if x.get("role") == "book" and csv_path(x).exists()]
+        yoten = [x for x in sets if x.get("role") == "yoten" and csv_path(x).exists()]
+        if not books or not yoten:
+            continue
+        refs = {r for y in yoten for q in web_qs(load_web(y)[0]) for r in src_refs(q["src"])}
+        for b in books:
+            miss = [q["no"] for q in web_qs(load_web(b)[0]) if (b["short"], unicodedata.normalize("NFKC", q["no"])) not in refs]
+            if miss:
+                print(f"注意: {b['name']}の短答要点問題集で、まだカバーしていない{set_name(b)}の問題: " + "、".join(miss))
 def check_font():
     # フォントがないと Chrome が黙って別のフォントで印刷してしまうので、先に止める
     if not shutil.which("fc-list"):
@@ -1680,24 +1962,18 @@ def check_font():
                          "  Linux: apt-get install -y fonts-noto-cjk を実行してから、もう一度実行してください。")
 
 
-def build_subject(sub, chrome, tmp, extra=""):
-    """科目ごとに、回の PDF・問題集のページ・問題数（counts）を作り、入口ページのその科目の部分を返す。
-    extra＝その科目の部分のいちばん下に足すもの（前に使っていた問題集へのリンク）。
-    archive の問題集は、ファイルを作ったうえで、その小さなリンクだけを返す"""
-    lessons = load(sub)
-    items = []
-    counts = {}
+def build_set(sub, chrome, tmp):
+    """問題集ごとに、ページ・回の PDF（作る問題集だけ）・問題数（counts）を作り、入口ページに出すものを返す
+    （{"sub", "lessons": [(回の名前, 問題数)], "n": 問題数, "hs": ID の短い印（ページの並び順）, "pdfs": {回の名前: PDF}}）"""
+    if sub.get("lock"):
+        return build_locked(sub)
+    out, pdfs, counts = [], {}, {}
     pages = 0  # ここまでの回のページ数の合計
-    for name, data in lessons:
+    for name, data in load(sub):
         nq = sum(1 for r in data if r[0] not in ("h1", "h2"))
-        ln = lesson_no(name)
         counts[name] = nq
-        # カードの左＝その回だけに絞り込んだ問題集のページ、右端の PDF＝その回の PDF（PDF を作る問題集だけ）
-        card = (f'    <li data-name="{html.escape(name)}"><a class="lm" data-fresh data-les="{html.escape(name)}" href="{sub["page"]}">'
-                f'<span class="ln">{ln}</span><span class="lt"><span class="lname disp">{html.escape(name)}</span>'
-                f'<span class="n">{nq}問</span></span></a>')
+        out.append((name, nq))
         if not sub["pdf"]:
-            items.append(card + '</li>')
             print(f"{sub['name']} {set_name(sub)} {name}: {nq}問")
             continue
         fname = f"{sub['pdf']}_{name}.pdf"
@@ -1715,36 +1991,82 @@ def build_subject(sub, chrome, tmp, extra=""):
         if b"/SMask" in pdf:
             print(f"注意: {fname} に半透明の重なり（SMask）があります。iPad で拡大するとぼやける原因になるので、"
                   "PDF の CSS は不透明な色だけにしてください")
-        items.append(card + f'<a class="lpw" data-pdf href="pdf/{html.escape(fname)}" aria-label="{html.escape(name)}の PDF">'
-                     '<span class="lp">PDF</span></a></li>')
+        pdfs[name] = fname
         print(f"{sub['name']} {name}: {nq}問 → pdf/{fname}")
-    nweb = build_web(sub)
+    root, les = load_web(sub)
+    n = sum(web_count(x) for x in root)
+    build_web(sub, les, web_nodes(root, sub), "", n)
     (BASE / sub["counts"]).write_text(json.dumps(counts, ensure_ascii=False) + "\n", encoding="utf-8")
-    if sub.get("archive"):
-        # 前に使っていた問題集：その科目の部分のいちばん下に小さく（ページ・PDF・記録はそのまま残っている）
-        rng = f"{lessons[0][0]}〜{lessons[-1][0]}・" if len(lessons) > 1 else (f"{lessons[0][0]}・" if lessons else "")
-        return (f'  <a class="arc" data-fresh data-les="" href="{sub["page"]}"><span class="at"><span class="ae">Archive</span>'
-                f'これまでの一問一答（{set_name(sub)}）</span><span class="an">{html.escape(rng)}{nweb}問 ›</span></a>\n')
-    # 入口ページで今日の復習を数えるための、問題の ID の短い印（ページの並び順）
-    hs = " ".join(hid(i) for i in web_ids(load_web(sub)[0]))
-    # 今日の復習（押すとその科目を「今日の復習」で開く）と、これから7日間の見込み（中身は画面側で入れる）
-    rv = (f'  <div class="rv">\n'
-          f'    <a class="rvt" data-fresh data-les="" data-f="today" href="{sub["page"]}"><span class="rl">今日の復習</span>'
-          '<span class="rn"><b>–</b>問</span><span class="rw"></span></a>\n'
-          '    <div class="fcw"><div class="fch">これから7日間</div><div class="fc" role="list" aria-label="これから7日間の復習の数"></div></div>\n'
-          '  </div>\n')
-    feat = (f'  <a class="feat" data-fresh data-les="" href="{sub["page"]}"><span class="fe">{html.escape(sub.get("set_en", "Web Review"))}</span>'
-            f'<span class="ft disp">{sub["name"]} <span class="nw">{set_html(sub)}</span></span>'
-            f'<span class="fd">{"1問ずつ答えを開いて、○×で復習" if set_name(sub) == "web確認問題" else "1問ずつ解いて、○×で復習"}</span>'
-            f'<span class="fn"><b>{nweb}</b>問</span></a>\n')
-    if items:
-        lst = '  <ul class="les">\n' + "\n".join(items) + '\n  </ul>\n'
-    else:
-        lst = '  <p class="empty">まだ問題がありません</p>\n'
-    return (f'<section class="only" data-sub="{sub["id"]}" data-counts="{sub["counts"]}" data-cloud="{sub["cloud"]}" '
-            f'data-marks="{sub["ls"]}-toc-marks" data-q="{hs}">\n{feat}{rv}'
-            '  <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶとその回の問題が開きます</small></h2>\n'
-            f'{lst}{extra}</section>\n')
+    return {"sub": sub, "lessons": out, "n": n, "hs": " ".join(hid(i) for i in web_ids(root, sub)), "pdfs": pdfs}
+
+
+def review_box(link=None):
+    """今日の復習と、これから7日間の見込み（中身は画面側で入れる）。link＝押すとその問題集を「今日の復習」で開く"""
+    rvt = (f'<a class="rvt" data-fresh data-les="" data-f="today" href="{link}">' if link else '<div class="rvt">')
+    end = "</a>" if link else "</div>"
+    return (f'  <div class="rv">\n    {rvt}<span class="rl">{"今日の復習" if link else "今日の合計"}</span><span class="rn"><b>–</b>問</span>'
+            f'<span class="rw"></span>{end}\n'
+            '    <div class="fcw"><div class="fch">これから7日間</div><div class="fc" role="list" aria-label="これから7日間の復習の数"></div></div>\n'
+            '  </div>\n')
+
+
+def set_desc(sub):
+    return {"book": "配られた問題集。1問ずつ解いて、○×で復習", "yoten": "問題集を解くための要点。1問ずつ答えを開いて、○×で復習"}.get(
+        sub.get("role"), "1問ずつ答えを開いて、○×で復習")
+
+
+def arc_html(info):
+    """前に使っていた問題集：その科目の部分のいちばん下に小さく（ページ・PDF・記録はそのまま残っている）"""
+    sub, les = info["sub"], info["lessons"]
+    rng = f"{les[0][0]}〜{les[-1][0]}・" if len(les) > 1 else (f"{les[0][0]}・" if les else "")
+    return (f'  <a class="arc" data-fresh data-les="" href="{sub["page"]}"><span class="at"><span class="ae">Archive</span>'
+            f'これまでの一問一答（{set_name(sub)}）</span><span class="an">{html.escape(rng)}{info["n"]}問 ›</span></a>\n')
+
+
+def tab_html(tab, infos):
+    """入口ページの科目の部分。問題集が1つなら前と同じ形、2つ以上なら問題集ごとのカード＋合計の7日間＋回ごとのピル"""
+    sets = [i for i in infos if i["sub"]["tab"] == tab and not i["sub"].get("archive")]
+    extra = "".join(arc_html(i) for i in infos if i["sub"]["tab"] == tab and i["sub"].get("archive"))
+    head = '  <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶとその回の問題が開きます</small></h2>\n'
+    if len(sets) == 1:
+        i = sets[0]
+        sub = i["sub"]
+        items = []
+        for name, nq in i["lessons"]:
+            pdf = i["pdfs"].get(name)
+            items.append(f'    <li data-name="{html.escape(name)}"><a class="lm" data-fresh data-les="{html.escape(name)}" href="{sub["page"]}">'
+                         f'<span class="ln">{lesson_no(name)}</span><span class="lt"><span class="lname disp">{html.escape(name)}</span>'
+                         f'<span class="n">{nq}問</span></span></a>'
+                         + (f'<a class="lpw" data-pdf href="pdf/{html.escape(pdf)}" aria-label="{html.escape(name)}の PDF">'
+                            '<span class="lp">PDF</span></a>' if pdf else '') + '</li>')
+        feat = (f'  <a class="feat" data-fresh data-les="" href="{sub["page"]}"><span class="fe">{html.escape(sub.get("set_en", "Web Review"))}</span>'
+                f'<span class="ft disp">{sub["name"]} <span class="nw">{set_html(sub)}</span></span>'
+                f'<span class="fd">{set_desc(sub)}</span><span class="fn"><b>{i["n"]}</b>問</span></a>\n')
+        lst = ('  <ul class="les">\n' + "\n".join(items) + '\n  </ul>\n') if items else '  <p class="empty">まだ問題がありません</p>\n'
+        return (f'<section class="only" data-sub="{tab}" data-counts="{sub["counts"]}" data-cloud="{sub["cloud"]}" '
+                f'data-marks="{sub["ls"]}-toc-marks" data-q="{i["hs"]}">\n{feat}{review_box(sub["page"])}{head}{lst}{extra}</section>\n')
+    # 問題集が2つ以上：問題集ごとのカード（押すとその問題集、下の帯は今日の復習）
+    cards = []
+    for k, i in enumerate(sets):
+        sub = i["sub"]
+        cards.append(f'  <div class="setc" data-q="{i["hs"]}" data-cloud="{sub["cloud"]}" data-marks="{sub["ls"]}-toc-marks">\n'
+                     f'    <a class="sm" data-fresh data-les="" href="{sub["page"]}"><span class="fe">{html.escape(sub.get("set_en", "Web Review"))}</span>'
+                     f'<span class="ft disp">{set_html(sub)}</span><span class="fd">{set_desc(sub)}</span>'
+                     f'<span class="fn"><b>{i["n"]}</b>問</span></a>\n'
+                     f'    <a class="st" data-fresh data-les="" data-f="today" href="{sub["page"]}"><span class="stl">今日の復習</span>'
+                     '<span class="stn"><b>–</b>問</span><span class="stw"></span></a>\n  </div>\n')
+    # 回ごと：その回の問題がある問題集のピル（押すとその問題集のその回）
+    names = list(dict.fromkeys(name for i in sets for name, _ in i["lessons"]))
+    rows = []
+    for name in names:
+        pills = "".join(
+            f'<a class="lpl" data-fresh data-les="{html.escape(name)}" href="{i["sub"]["page"]}" data-counts="{i["sub"]["counts"]}" '
+            f'data-name="{html.escape(name)}">{html.escape(i["sub"]["short"])}<b class="n">{nq}</b></a>'
+            for i in sets for nm, nq in i["lessons"] if nm == name)
+        rows.append(f'    <li class="mx"><span class="ln">{lesson_no(name)}</span><span class="lt"><span class="lname disp">{html.escape(name)}</span></span>'
+                    f'<span class="lps">{pills}</span></li>')
+    lst = ('  <ul class="les mxl">\n' + "\n".join(rows) + '\n  </ul>\n') if rows else '  <p class="empty">まだ問題がありません</p>\n'
+    return (f'<section class="only multi" data-sub="{tab}">\n' + "".join(cards) + review_box() + head + lst + extra + '</section>\n')
 
 
 def main():
@@ -1756,13 +2078,12 @@ def main():
         shutil.rmtree(PDF_DIR)  # 消した回の PDF が残らないように作り直す
     PDF_DIR.mkdir()
     tmp = BASE / "kigyoho.html"
-    links = {}  # 前に使っていた問題集へのリンク（科目の id ごと）
-    for x in SUBJECTS:
-        if x.get("archive"):
-            links[x["archive"]] = links.get(x["archive"], "") + build_subject(x, chrome, tmp)
-    sections = "".join(build_subject(x, chrome, tmp, links.get(x["id"], "")) for x in TABS)
+    infos = [build_set(x, chrome, tmp) for x in SUBJECTS]
     if tmp.exists():
         tmp.unlink()
+    check_cover()
+    sections = "".join(tab_html(t, infos) for t in TABS)
+    first = {t: tab_sets(t)[0] for t in TABS}  # タブの名前・英字（その科目の最初の問題集から）
     # 科目の切り替え：選んでいる科目（<html data-sub>）の部分だけを出し、タブの文字を紺にする。
     # 金の下地は .ind（JS で滑らせる）。JS が動かないとき（.subj に ready が付かないとき）だけ、タブそのものを金色にする
     subcss = "".join(
@@ -1770,14 +2091,15 @@ def main():
         f'  html[data-sub="{x["id"]}"] .subj button[data-sub="{x["id"]}"] {{ color: #1b2644; }}\n'
         f'  html[data-sub="{x["id"]}"] .subj:not(.ready) button[data-sub="{x["id"]}"] {{'
         ' background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }\n'
-        for x in TABS)
-    tabs = "".join(f'<button class="disp" data-sub="{x["id"]}">{x["name"]}<span class="bd" hidden></span></button>' for x in TABS)
-    en = "".join(f'<span class="eb only" data-sub="{x["id"]}">{x["en"]}</span>' for x in TABS)
-    name = "".join(f'<span class="only" data-sub="{x["id"]}">{x["name"]}</span>' for x in TABS)
-    # 表紙のタイトルの小さい字：その科目の問題集の名前（web確認問題・短答対策問題集）
-    sets = "".join(f'<span class="only" data-sub="{x["id"]}">{html.escape(set_name(x))}</span>' for x in TABS)
+        for x in [{"id": t} for t in TABS])
+    tabs = "".join(f'<button class="disp" data-sub="{t}">{first[t]["name"]}<span class="bd" hidden></span></button>' for t in TABS)
+    en = "".join(f'<span class="eb only" data-sub="{t}">{first[t]["en"]}</span>' for t in TABS)
+    name = "".join(f'<span class="only" data-sub="{t}">{first[t]["name"]}</span>' for t in TABS)
+    # 表紙のタイトルの小さい字：その科目の問題集の名前（1つなら web確認問題など、2つ以上なら「問題集」）
+    sets = "".join(f'<span class="only" data-sub="{t}">{html.escape(set_name(tab_sets(t)[0]) if len(tab_sets(t)) == 1 else "問題集")}</span>'
+                   for t in TABS)
     page = (INDEX.replace("__FONTS__", FONTS).replace("__BASE__", BASE_CSS)
-            .replace("__SUBIDS__", json.dumps([x["id"] for x in TABS])).replace("__SUBDEF__", json.dumps(DEFAULT_SUB)).replace("__SUBCSS__", subcss)
+            .replace("__SUBIDS__", json.dumps(TABS)).replace("__SUBDEF__", json.dumps(DEFAULT_SUB)).replace("__SUBCSS__", subcss)
             .replace("__SUBEN__", en).replace("__SUBNAME__", name).replace("__SUBSET__", sets).replace("__TABS__", tabs)
             .replace("__SECTIONS__", sections).replace("__SRJS__", sr_js()))
     (BASE / "index.html").write_text(with_version(page), encoding="utf-8")

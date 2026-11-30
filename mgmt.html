@@ -195,6 +195,19 @@
     .qt { font-size: 17px; }
     .atext { font-size: 16px; padding: 14px 18px; }
   }
+  /* 要点問題集の出典（どの問題を解くための要点か） */
+  .src { font-size: 12px; color: var(--mute); letter-spacing: .02em; }
+  /* 鍵付きの問題集の合言葉 */
+  .lock { margin: 26px 10px 10px; padding: 22px 18px 18px; border-radius: 16px; background: var(--card); border: 1px solid var(--line);
+    box-shadow: var(--shadow); text-align: center; font-family: var(--sans); }
+  .lock[hidden] { display: none; }
+  .lk-t { font-size: 18px; font-weight: 700; letter-spacing: .06em; color: var(--ink); }
+  .lk-d { margin: 8px 0 14px; font-size: 13px; line-height: 1.7; color: var(--ink2); }
+  .lock input { font: inherit; font-size: 18px; letter-spacing: .08em; width: 100%; max-width: 280px; box-sizing: border-box;
+    padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line2); background: #fff; color: var(--ink); text-align: center; }
+  .lock button { display: block; margin: 12px auto 0; font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .1em;
+    min-width: 140px; min-height: 44px; border-radius: 12px; border: 0; background: var(--navy); color: var(--cream); cursor: pointer; }
+  .lk-m { margin: 10px 0 0; min-height: 1.4em; font-size: 13px; color: var(--red); }
   /* 判定ボタン（印はここでだけ付ける。□は表示だけ） */
   .judge { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; font-family: var(--sans); }
   .judge button { font: inherit; font-size: 15px; font-weight: 700; min-height: 46px; border-radius: 12px;
@@ -349,6 +362,7 @@
   <div id="tree">
 <details class="h lv1" data-key="h:第Ⅰ部　原価計算編"><summary class="hd"><span class="t"><span class="tn">第Ⅰ部</span>　原価計算編</span><span class="hcnt"><span class="hm"></span><span class="hn">11</span>問</span><i class="hbar"></i></summary><div class="in"><details class="h lv2" data-key="h:第1章　原価計算総論"><summary class="hd"><span class="t"><span class="tn">第1章</span>　原価計算総論</span><span class="hcnt"><span class="hm"></span><span class="hn">6</span>問</span></summary><div class="in"><details class="h lv3" data-key="h:第1章　原価計算総論/第5節　原価の分類と製造原価の分類（基準8）"><summary class="hd"><span class="t"><span class="tn">第5節</span>　原価の分類と製造原価の分類（基準8）</span><span class="hcnt"><span class="hm"></span><span class="hn">6</span>問</span></summary><div class="in"><details class="q" data-l="基礎マスター 第1回"><summary><div class="qm"><span class="ck" data-id="q:職能別分類"><i></i><i></i><i></i></span><span class="no">No.1</span><span class="lad"></span></div><div class="qt">職能別分類</div></summary><div class="ans"><div class="atext"></div><div class="judge"><button class="jx" data-r="x">× できなかった</button><button class="jo" data-r="o">○ できた</button><button class="jundo" data-r="">最後の印を消す</button></div></div></details><details class="q" data-l="基礎マスター 第1回"><summary><div class="qm"><span class="ck" data-id="q:形態別分類"><i></i><i></i><i></i></span><span class="no">No.2</span><span class="lad"></span></div><div class="qt">形態別分類</div></summary><div class="ans"><div class="atext"></div><div class="judge"><button class="jx" data-r="x">× できなかった</button><button class="jo" data-r="o">○ できた</button><button class="jundo" data-r="">最後の印を消す</button></div></div></details><details class="q" data-l="基礎マスター 第1回"><summary><div class="qm"><span class="ck" data-id="q:機能別分類"><i></i><i></i><i></i></span><span class="no">No.3</span><span class="pg">p.12</span><span class="lad"></span></div><div class="qt">機能別分類</div></summary><div class="ans"><div class="atext">原価が<b>経営上のいかなる機能のために発生したか</b>による分類。<br>※どのような機能あるいは目的のために発生したか<br>ex. 材料費：主要材料費，補助材料費（修繕材料費，試験研究材料費等），工場消耗品費</div><div class="judge"><button class="jx" data-r="x">× できなかった</button><button class="jo" data-r="o">○ できた</button><button class="jundo" data-r="">最後の印を消す</button></div></div></details><details class="q" data-l="基礎マスター 第1回"><summary><div class="qm"><span class="ck" data-id="q:費目別計算においては、原価要素を、原則として、__を基礎とし、これを直接費と間接費に大別し、さらに必要に応じ__を加味して･･･分類する。"><i></i><i></i><i></i></span><span class="no">No.4</span><span class="pg">p.12</span><span class="lad"></span></div><div class="qt">費目別計算においては、原価要素を、原則として、__を基礎とし、これを直接費と間接費に大別し、さらに必要に応じ__を加味して･･･分類する。</div></summary><div class="ans"><div class="atext">費目別計算においては，原価要素を，原則として，<b>形態別分類</b>を基礎とし，これを直接費と間接費とに大別し，さらに必要に応じ<b>機能別分類</b>を加味して…（中略）…分類する。<br>※財務会計からデータをもらって管理会計が始まるので，形態別分類が基礎</div><div class="judge"><button class="jx" data-r="x">× できなかった</button><button class="jo" data-r="o">○ できた</button><button class="jundo" data-r="">最後の印を消す</button></div></div></details><details class="q" data-l="基礎マスター 第1回"><summary><div class="qm"><span class="ck" data-id="q:準固定費又は準変動費の処理方法"><i></i><i></i><i></i></span><span class="no">No.5</span><span class="pg">p.13</span><span class="lad"></span></div><div class="qt">準固定費又は準変動費の処理方法</div></summary><div class="ans"><div class="atext">準固定費又は準変動費は，<b>固定費又は変動費とみなして</b>，これをそのいずれかに<b>帰属させる</b>か，もしくは<b>固定費と変動費とが合成されたもの</b>であると解し，これを<b>固定費の部分と変動費の部分とに分解</b>する。<br>※どちらが原則とかはない！→両方説明されていないと×</div><div class="judge"><button class="jx" data-r="x">× できなかった</button><button class="jo" data-r="o">○ できた</button><button class="jundo" data-r="">最後の印を消す</button></div></div></details><details class="q" data-l="基礎マスター 第1回"><summary><div class="qm"><span class="ck" data-id="q:下級管理者層にとって管理不能費であるものも、上級管理者層にとっては管理可能費となることはあるか。"><i></i><i></i><i></i></span><span class="no">No.6</span><span class="pg">p.14</span><span class="lad"></span></div><div class="qt">下級管理者層にとって管理不能費であるものも、上級管理者層にとっては管理可能費となることはあるか。</div></summary><div class="ans"><div class="atext"><b>ある</b>。<br>上級管理者層の方が下級管理者層よりも<b>権限・責任の範囲が広い</b>ためである。</div><div class="judge"><button class="jx" data-r="x">× できなかった</button><button class="jo" data-r="o">○ できた</button><button class="jundo" data-r="">最後の印を消す</button></div></div></details></div></details></div></details><details class="h lv2" data-key="h:第2章　費目別計算"><summary class="hd"><span class="t"><span class="tn">第2章</span>　費目別計算</span><span class="hcnt"><span class="hm"></span><span class="hn">5</span>問</span></summary><div class="in"><details class="h lv3" data-key="h:第2章　費目別計算/第2節　材料費の計算"><summary class="hd"><span class="t"><span class="tn">第2節</span>　材料費の計算</span><span class="hcnt"><span class="hm"></span><span class="hn">5</span>問</span></summary><div class="in"><details class="q" data-l="基礎マスター 第1回"><summary><div class="qm"><span class="ck" data-id="q:材料費の形態別、機能別分類"><i></i><i></i><i></i></span><span class="no">No.7</span><span class="pg">p.18</span><span class="lad"></span></div><div class="qt">材料費の形態別、機能別分類</div></summary><div class="ans"><div class="atext">材料費とは，<b>物品の消費によって生ずる原価</b>をいい，次に示すような費目がある。<br>【直接材料費】<br>①<b>主要材料費（原料費）</b>：製品の主たる素材となる物品の原価。<br>②<b>買入部品費</b>：企業外部から購入し，そのまま製品に組み込む部品の原価。<br>【間接材料費】<br>③<b>補助材料費</b>：製品生産のために間接的に消費される物品のうち，<b>出入記録を行う必要のあるもの</b>の原価。ex. 燃料，修繕材料<br>④<b>工場消耗品費</b>：製品生産のために間接的に消費される物品のうち，<b>出入記録を行う必要のないもの</b>の原価。ex. グリス，機械油<br>⑤<b>消耗工具器具備品費</b>：<b>耐用年数が1年未満または取得原価が低い</b>ために固定資産として処理しない工具・器具・備品の原価。ex. 工具（スパナ，ドライバー），器具（ゲージ），備品（机，椅子）</div><div class="judge"><button class="jx" data-r="x">× できなかった</button><button class="jo" data-r="o">○ できた</button><button class="jundo" data-r="">最後の印を消す</button></div></div></details><details class="q" data-l="基礎マスター 第1回"><summary><div class="qm"><span class="ck" data-id="q:材料費の計算方法"><i></i><i></i><i></i></span><span class="no">No.8</span><span class="pg">p.18</span><span class="lad"></span></div><div class="qt">材料費の計算方法</div></summary><div class="ans"><div class="atext">①主要材料費，②買入部品費，③補助材料費：<b>消費価格×消費量</b><br><b>重要性が高い</b>材料であるため，材料元帳（材料a/cの補助元帳）を設けて出入記録をつけ，<b>購入原価のうち消費分だけを材料費</b>とする。<br>④工場消耗品費，⑤消耗工具器具備品費：<b>買入額</b><br><b>重要性が低い</b>材料であるため，材料元帳による出入記録は省略し，<b>買入額のすべてを材料費</b>とする。</div><div class="judge"><button class="jx" data-r="x">× できなかった</button><button class="jo" data-r="o">○ できた</button><button class="jundo" data-r="">最後の印を消す</button></div></div></details><details class="q" data-l="基礎マスター 第1回"><summary><div class="qm"><span class="ck" data-id="q:継続記録法の利点"><i></i><i></i><i></i></span><span class="no">No.9</span><span class="pg">p.20</span><span class="lad"></span></div><div class="qt">継続記録法の利点</div></summary><div class="ans"><div class="atext">①<b>正確な実際消費量を把握できる</b><br>∵材料を消費する都度その消費量を記録するため<br>②<b>棚卸減耗を把握できる</b><br>∵帳簿棚卸高を把握し，実地棚卸を行うため<br>③<b>製品種類や原価部門別の実際消費量を把握できる</b><br>∵どの製品あるいは部門のために消費したかを記録しておくため</div><div class="judge"><button class="jx" data-r="x">× できなかった</button><button class="jo" data-r="o">○ できた</button><button class="jundo" data-r="">最後の印を消す</button></div></div></details><details class="q" data-l="基礎マスター 第1回"><summary><div class="qm"><span class="ck" data-id="q:実際購入価格の求め方"><i></i><i></i><i></i></span><span class="no">No.10</span><span class="pg">p.21</span><span class="lad"></span></div><div class="qt">実際購入価格の求め方</div></summary><div class="ans"><div class="atext"><b>実際購入原価</b>を<b>実際購入量</b>で除すことで算定される。<br>実際購入価格＝実際購入原価÷実際購入量<br>実際購入原価＝<b>実際購入代価＋材料副費</b><br>※材料の実際消費価格は，消費された材料の実際購入価格のことである。</div><div class="judge"><button class="jx" data-r="x">× できなかった</button><button class="jo" data-r="o">○ できた</button><button class="jundo" data-r="">最後の印を消す</button></div></div></details><details class="q" data-l="基礎マスター 第1回"><summary><div class="qm"><span class="ck" data-id="q:材料副費の処理方法"><i></i><i></i><i></i></span><span class="no">No.11</span><span class="pg">p.22</span><span class="lad"></span></div><div class="qt">材料副費の処理方法</div></summary><div class="ans"><div class="atext">外部副費 → <b>購入原価に算入</b><br>内部副費 → <b>購入原価に算入</b> or <b>購入原価に不算入</b><br>【算入方法】<br>①<b>賦課か配賦か</b><br>・個々の材料品目ごとに個別的に把握できるもの → 賦課<br>・数種の材料品目について共通的に把握されるもの → 配賦<br>②<b>実際額か予定額か</b><br>【処理方法】<br>③購入原価に算入しない内部副費は，次の<b>いずれか</b>の方法によって処理される。<br>Ⓐ<b>間接経費に属する項目とする</b><br>Ⓑ<b>材料費に配賦する</b><br>※原則・例外なし<br>※Ⓑは，購入原価に含んだ場合（内部副費が期末の材料にも含まれる）と変わるので注意が必要</div><div class="judge"><button class="jx" data-r="x">× できなかった</button><button class="jo" data-r="o">○ できた</button><button class="jundo" data-r="">最後の印を消す</button></div></div></details></div></details></div></details></div></details>
   </div>
+
   <p id="none" hidden>該当する問題はありません</p>
 </main>
 <div id="setting" hidden>
@@ -396,6 +410,51 @@
   </div>
 </div>
 <script>
+  // 鍵付きの問題集：暗号にした中身（#enc）を、この端末に覚えた鍵か、合言葉から作った鍵で開いて #tree に入れる。
+  // 鍵はこのサイトで共通（合言葉は private のリポジトリの site_key.txt）。端末ごとに最初の1回だけ合言葉を入れる
+  async function unlockTree() {
+    var enc = document.getElementById("enc");
+    if (!enc) return;
+    var p = JSON.parse(enc.textContent), box = document.getElementById("lock"), KK = "kigyoho-site-key";
+    function bytes(t) { var b = atob(t), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+    function b64(u) { var t = ""; for (var i = 0; i < u.length; i++) t += String.fromCharCode(u[i]); return btoa(t); }
+    async function open(raw) {
+      try {
+        var key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+        return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(p.iv) }, key, bytes(p.ct)));
+      } catch (e) { return null; }
+    }
+    var saved = null;
+    try { saved = localStorage.getItem(KK); } catch (e) {}
+    var html = saved ? await open(bytes(saved)) : null;
+    if (html === null) {
+      var form = document.getElementById("lockForm"), inp = document.getElementById("lockPass"), msg = document.getElementById("lockMsg");
+      box.hidden = false;
+      html = await new Promise(function (done) {
+        form.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          // 大文字・全角・空白・ハイフンの違いは気にしない（build.py の site_key と同じ）
+          var pass = inp.value.normalize("NFKC").toLowerCase().replace(/[\s\-\u2010-\u2015\u30fc]/g, "");
+          if (!pass) return;
+          msg.textContent = "確かめています…";
+          try {
+            var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
+            var raw = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256",
+              salt: new TextEncoder().encode(p.salt), iterations: p.iter }, base, 256));
+            var t = await open(raw);
+            if (t === null) { msg.textContent = "合言葉が違います"; return; }
+            try { localStorage.setItem(KK, b64(raw)); } catch (e2) {}
+            done(t);
+          } catch (e3) { msg.textContent = "この端末では開けませんでした（" + e3 + "）"; }
+        });
+        inp.focus();
+      });
+      box.hidden = true;
+    }
+    document.getElementById("tree").innerHTML = html;
+  }
+(async function () {
+  await unlockTree();
   // 文字の設定（この端末に保存）
   var setting = document.getElementById("setting");
   document.getElementById("setBtn").onclick = function () { setting.hidden = false; };
@@ -907,7 +966,7 @@
     document.getElementById("tPg").textContent = pg ? pg.textContent : "";
     document.getElementById("tAdv").hidden = !q.querySelector(".adv");
     document.getElementById("tLes").textContent = q.dataset.l;
-    document.getElementById("tQ").textContent = q.querySelector(".qt").textContent;
+    document.getElementById("tQ").innerHTML = q.querySelector(".qt").innerHTML;   // 問題文の改行も残す
     document.getElementById("tA").innerHTML = q.querySelector(".atext").innerHTML;
     var hn = q.querySelector(".hint"), hb = document.getElementById("tHintBtn"), hx = document.getElementById("tHint");
     if (hx._anim) { hx._anim.cancel(); hx._anim = null; hx.style.overflow = ""; }
@@ -966,9 +1025,10 @@
       location.href = a.getAttribute("href") + "?v=" + Date.now();
     });
   });
+})();
 </script>
 <script>
-  var APP_VERSION = "61d43448b81d";
+  var APP_VERSION = "81ce570ffd93";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
