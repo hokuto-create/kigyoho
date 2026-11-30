@@ -435,8 +435,8 @@ def web_nodes(nodes, lv=1, parent=""):
                       f'<span class="ck" data-id="q:{html.escape(q["q"])}"><i></i><i></i><i></i></span>'
                       f'<span class="no">No.{html.escape(q["no"])}</span>{pg}{adv}<span class="lad"></span></div>'
                       f'<div class="qt">{html.escape(q["q"])}</div></summary><div class="ans"><div class="atext">{q["a"]}</div>'
-                      '<div class="judge"><button class="jo" data-r="o">○ できた</button>'
-                      '<button class="jx" data-r="x">× できなかった</button>'
+                      '<div class="judge"><button class="jx" data-r="x">× できなかった</button>'
+                      '<button class="jo" data-r="o">○ できた</button>'
                       '<button class="jundo" data-r="">最後の印を消す</button></div></div></details>')
         inner = "".join(qs) + web_nodes(n["children"], lv + 1, n["title"])
         # 「第0編　入門生の…」の「第0編」は金色にする（狭い画面では全角スペースのところで折り返す）
@@ -957,7 +957,7 @@ __TREE__
     });
   }
   var timer = null;
-  // 印を付ける：答えの下の「○ できた」「× できなかった」で、次の空いている□に入れる。
+  // 印を付ける：答えの下の「× できなかった」（左）「○ できた」（右）で、次の空いている□に入れる。
   // 「最後の印を消す」で一番右の印を消す。□そのものはタップしても変わらない（タップミス対策）
   function judge(q, r) {
     var ck = q.querySelector(".ck"), id = ck.dataset.id;
