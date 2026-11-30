@@ -46,7 +46,7 @@ TABS = list(dict.fromkeys(x["tab"] for x in SUBJECTS))  # 入口ページのタ�
 DEFAULT_SUB = "law"  # 科目をまだ選んだことのない端末で最初に出すタブ
 
 # 鍵付き（lock）の問題集の元データ（private のリポジトリ）。合言葉は DATA/site_key.txt（公開のリポジトリには置かない）
-DATA = pathlib.Path(os.environ.get("KIGYOHO_DATA") or (BASE.parent / "kigyoho-data"))
+DATA = pathlib.Path(os.environ.get("KIGYOHO_DATA") or (BASE.parent / "CPA-exam"))  # 企業法・監査論など全科目の元データ
 LOCK_DIR = BASE / "lock"  # 暗号にした中身。公開してよいもの（暗号・回の名前・問題数・ID の短い印）だけを置く
 LOCK_SALT, LOCK_ITER = "kigyoho:site-key:v1", 600000  # 合言葉から鍵を作るとき（PBKDF2-SHA256）。変えると全端末で入れ直しになる
 
