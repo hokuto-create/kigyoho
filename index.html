@@ -122,6 +122,12 @@
     font-size: 14px; color: var(--ink2); background: var(--card); }
   .lp { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--gold-d);
     border: 1px solid rgba(163, 125, 69, .5); border-radius: 999px; padding: 3px 9px; }
+  /* 前に使っていた問題集（その科目の部分のいちばん下に小さく。ページ・記録はそのまま残っている） */
+  .arc { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 30px; padding: 11px 16px;
+    border-radius: 12px; border: 1px dashed var(--line2); color: var(--ink2); text-decoration: none; font-size: 13.5px; }
+  .arc .ae { display: block; font-family: var(--serif-en); font-style: italic; font-size: 13px; letter-spacing: .12em; color: var(--gold-d); }
+  .arc .an { flex: none; font-size: 12.5px; color: var(--mute); }
+  .arc:active { background: var(--tint); }
   /* 科目のタブの、今日の復習の数 */
   .subj .bd { position: absolute; top: -7px; right: -3px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px;
     border-radius: 9px; background: var(--red); color: #fff; font: 700 11px/18px var(--sans); letter-spacing: 0; text-align: center;
@@ -161,7 +167,7 @@
 <header class="cover">
   <div class="wrap">
     <div class="top"><span class="eb only" data-sub="mgmt">Management Accounting</span><span class="eb only" data-sub="law">Corporate Law</span><span class="eb only" data-sub="audit">Auditing</span><span class="date" id="date"></span></div>
-    <h1 class="disp"><span class="only" data-sub="mgmt">管理会計論</span><span class="only" data-sub="law">企業法</span><span class="only" data-sub="audit">監査論</span><small>web確認問題</small></h1>
+    <h1 class="disp"><span class="only" data-sub="mgmt">管理会計論</span><span class="only" data-sub="law">企業法</span><span class="only" data-sub="audit">監査論</span><small><span class="only" data-sub="mgmt">web確認問題</span><span class="only" data-sub="law">短答対策問題集</span><span class="only" data-sub="audit">web確認問題</span></small></h1>
     <p class="lead">公認会計士試験</p>
     <nav class="subj" aria-label="科目"><button class="disp" data-sub="mgmt">管理会計論<span class="bd" hidden></span></button><button class="disp" data-sub="law">企業法<span class="bd" hidden></span></button><button class="disp" data-sub="audit">監査論<span class="bd" hidden></span></button></nav>
   </div>
@@ -173,23 +179,20 @@
     <a class="rvt" data-fresh data-les="" data-f="today" href="mgmt.html"><span class="rl">今日の復習</span><span class="rn"><b>–</b>問</span><span class="rw"></span></a>
     <div class="fcw"><div class="fch">これから7日間</div><div class="fc" role="list" aria-label="これから7日間の復習の数"></div></div>
   </div>
-  <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶと web確認問題が開きます</small></h2>
+  <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶとその回の問題が開きます</small></h2>
   <ul class="les">
     <li data-name="基礎マスター 第1回"><a class="lm" data-fresh data-les="基礎マスター 第1回" href="mgmt.html"><span class="ln">01</span><span class="lt"><span class="lname disp">基礎マスター 第1回</span><span class="n">11問</span></span></a><a class="lpw" data-pdf href="pdf/管理会計論_基礎マスター 第1回.pdf" aria-label="基礎マスター 第1回の PDF"><span class="lp">PDF</span></a></li>
   </ul>
 </section>
-<section class="only" data-sub="law" data-counts="counts.json" data-cloud="kigyoho:marks" data-marks="kigyoho-toc-marks" data-q="ccf1ac12 d9b49bdc 53652fb3 3476a2a8 53745cf8 ff5f2cad 2a754ce2 48b4cc56 94a5bae2 75e9187c 54d58716 c61398d9 bf859fd2 75fbfa9e 9db979bb 84e999f0 ef1775c4 47f9eb98 13cdf879 7e64c329 377df32e 29e13b5a 7fae6dd1 1fadacaa e477035c fd69e56b a7ff8830 e2f7983b 0dc2e2d6 14d4ebd2 1b1ecb0e 9afd8774 f91f87af 2c850756 3b6f0d06 1fb7c258 2b936a93 d5b2850d c1e35a6f 43b86302 8d9bd718 f9c5b49b 83f05511 29a27355 b3086829 90b103a4 d8c18493 f30660fa 232e93a9 f3b324c5 3c6fb27e cf075afc d0fa075e a9bdfa70 190e6102 01b9182f 43faa544 a857a484 8335590b 895d48e5 4b348290 37eb8040 5bb26766 f49ba0a3 cf927893 7c1f165a">
-  <a class="feat" data-fresh data-les="" href="toc.html"><span class="fe">Web Review</span><span class="ft disp">企業法 <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>66</b>問</span></a>
+<section class="only" data-sub="law" data-counts="tanto_counts.json" data-cloud="kigyoho:tanto-marks" data-marks="kigyoho-tanto-toc-marks" data-q="">
+  <a class="feat" data-fresh data-les="" href="tanto.html"><span class="fe">Short-Answer Practice</span><span class="ft disp">企業法 <span class="nw">短答対策問題集</span></span><span class="fd">1問ずつ解いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
   <div class="rv">
-    <a class="rvt" data-fresh data-les="" data-f="today" href="toc.html"><span class="rl">今日の復習</span><span class="rn"><b>–</b>問</span><span class="rw"></span></a>
+    <a class="rvt" data-fresh data-les="" data-f="today" href="tanto.html"><span class="rl">今日の復習</span><span class="rn"><b>–</b>問</span><span class="rw"></span></a>
     <div class="fcw"><div class="fch">これから7日間</div><div class="fc" role="list" aria-label="これから7日間の復習の数"></div></div>
   </div>
-  <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶと web確認問題が開きます</small></h2>
-  <ul class="les">
-    <li data-name="第1回"><a class="lm" data-fresh data-les="第1回" href="toc.html"><span class="ln">01</span><span class="lt"><span class="lname disp">第1回</span><span class="n">8問</span></span></a><a class="lpw" data-pdf href="pdf/企業法_第1回.pdf" aria-label="第1回の PDF"><span class="lp">PDF</span></a></li>
-    <li data-name="第2回"><a class="lm" data-fresh data-les="第2回" href="toc.html"><span class="ln">02</span><span class="lt"><span class="lname disp">第2回</span><span class="n">10問</span></span></a><a class="lpw" data-pdf href="pdf/企業法_第2回.pdf" aria-label="第2回の PDF"><span class="lp">PDF</span></a></li>
-    <li data-name="第3回"><a class="lm" data-fresh data-les="第3回" href="toc.html"><span class="ln">03</span><span class="lt"><span class="lname disp">第3回</span><span class="n">48問</span></span></a><a class="lpw" data-pdf href="pdf/企業法_第3回.pdf" aria-label="第3回の PDF"><span class="lp">PDF</span></a></li>
-  </ul>
+  <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶとその回の問題が開きます</small></h2>
+  <p class="empty">まだ問題がありません</p>
+  <a class="arc" data-fresh data-les="" href="toc.html"><span class="at"><span class="ae">Archive</span>これまでの一問一答（web確認問題）</span><span class="an">第1回〜第3回・66問 ›</span></a>
 </section>
 <section class="only" data-sub="audit" data-counts="audit_counts.json" data-cloud="kigyoho:audit-marks" data-marks="kigyoho-audit-toc-marks" data-q="16e9dfe9 5e840f5b 7bb4bd89 c45131cf 197eab2a e6dfc8ff 39f4f88c 39d133ad f0cc8aed 68cb8750 0aa9e532 74e1dc12 8a56ebdc 93820221 e4ea812f 8f204ef7 2fb2f1f8 aa379a25 be2f4e21 6218c1a3 3d2cab17 e77b2009 24fef6e2">
   <a class="feat" data-fresh data-les="" href="audit.html"><span class="fe">Web Review</span><span class="ft disp">監査論 <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>23</b>問</span></a>
@@ -197,7 +200,7 @@
     <a class="rvt" data-fresh data-les="" data-f="today" href="audit.html"><span class="rl">今日の復習</span><span class="rn"><b>–</b>問</span><span class="rw"></span></a>
     <div class="fcw"><div class="fch">これから7日間</div><div class="fc" role="list" aria-label="これから7日間の復習の数"></div></div>
   </div>
-  <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶと web確認問題が開きます</small></h2>
+  <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶとその回の問題が開きます</small></h2>
   <ul class="les">
     <li data-name="入門 第1回"><a class="lm" data-fresh data-les="入門 第1回" href="audit.html"><span class="ln">01</span><span class="lt"><span class="lname disp">入門 第1回</span><span class="n">23問</span></span></a><a class="lpw" data-pdf href="pdf/監査論_入門 第1回.pdf" aria-label="入門 第1回の PDF"><span class="lp">PDF</span></a></li>
   </ul>
@@ -470,7 +473,7 @@
   window.addEventListener("pageshow", function (e) { if (e.persisted) refreshReviews(); });
 </script>
 <script>
-  var APP_VERSION = "6943350b5f87";
+  var APP_VERSION = "cc6b001a645e";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });

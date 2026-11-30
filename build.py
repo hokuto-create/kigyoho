@@ -4,19 +4,38 @@ BASE = pathlib.Path(__file__).parent
 PDF_DIR = BASE / "pdf"
 FONT = "Noto Sans CJK JP"
 
-# 科目。企業法は最初からある科目なので、ファイル名・同期の保存先は前のまま（記録を引き継ぐため変えない）。
-#   csv＝問題データ、page＝web確認問題のページ、counts＝入口ページの問題数、pdf＝PDF のファイル名の頭
+# 科目（問題集）。ファイル名・同期の保存先は、一度決めたら変えない（記録を引き継ぐため）。
+#   csv＝問題データ、page＝問題集のページ、counts＝入口ページの問題数、pdf＝PDF のファイル名の頭（None＝PDF を作らない）
 #   ls＝この端末の保存（localStorage）のキーの頭、cloud＝□の記録の同期の保存先、backup＝日付ごとのバックアップのキーの頭
-SUBJECTS = [  # この順に入口ページの切り替えに並ぶ
+#   set＝問題集の名前（なければ web確認問題）、set_en＝その英字の飾り（なければ Web Review）
+#   archive＝前に使っていた問題集。入口ページのタブには出さず、その科目（archive の id）の部分のいちばん下に小さく出すだけ
+SUBJECTS = [  # この順に入口ページの切り替えに並ぶ（archive は除く）
     {"id": "mgmt", "name": "管理会計論", "en": "Management Accounting", "csv": "mgmt_questions.csv", "page": "mgmt.html",
      "counts": "mgmt_counts.json", "pdf": "管理会計論", "ls": "kigyoho-mgmt", "cloud": "kigyoho:mgmt-marks",
      "backup": "kigyoho-mgmt-backup"},
-    {"id": "law", "name": "企業法", "en": "Corporate Law", "csv": "questions.csv", "page": "toc.html",
+    # 企業法は、配られた短答対策問題集を基本の問題集にする（2026-11-30 から）
+    {"id": "law", "name": "企業法", "en": "Corporate Law", "set": "短答対策問題集", "set_en": "Short-Answer Practice",
+     "csv": "tanto_questions.csv", "page": "tanto.html", "counts": "tanto_counts.json", "pdf": None,
+     "ls": "kigyoho-tanto", "cloud": "kigyoho:tanto-marks", "backup": "kigyoho-tanto-backup"},
+    # 企業法の前の一問一答（web確認問題 第1〜3回）。最初からある問題集なので、ファイル名・保存先は最初のまま。記録ごと残す
+    {"id": "law-qa", "archive": "law", "name": "企業法", "en": "Corporate Law", "csv": "questions.csv", "page": "toc.html",
      "counts": "counts.json", "pdf": "企業法", "ls": "kigyoho", "cloud": "kigyoho:marks", "backup": "kigyoho-backup"},
     {"id": "audit", "name": "監査論", "en": "Auditing", "csv": "audit_questions.csv", "page": "audit.html",
      "counts": "audit_counts.json", "pdf": "監査論", "ls": "kigyoho-audit", "cloud": "kigyoho:audit-marks",
      "backup": "kigyoho-audit-backup"},
 ]
+TABS = [x for x in SUBJECTS if not x.get("archive")]  # 入口ページのタブに出す科目
+
+
+def set_name(sub):
+    """問題集の名前（web確認問題・短答対策問題集）"""
+    return sub.get("set", "web確認問題")
+
+
+def set_html(sub):
+    """問題集の名前の飾り付き（web確認問題は「web」を英字の斜体に）"""
+    n = set_name(sub)
+    return "<em>web</em>確認問題" if n == "web確認問題" else html.escape(n)
 DEFAULT_SUB = "law"  # 科目をまだ選んだことのない端末で最初に出す科目
 
 
@@ -189,7 +208,7 @@ def render(sub, name, data, start=0):
         heads = "<th>チェック</th><th>No</th><th>頁</th><th>問題</th><th>答え</th>"
     # ページの紙の色・2ページ目からの右上の見出し・下のページ番号（通し番号）
     page_css = (f'@page {{ size: A4; margin: 15mm 12mm 14mm 12mm; background: #f7f2e8;\n'
-                f'  @top-right {{ content: {css_str(sub["name"] + " web確認問題　" + name)}; font-family: var(--serif);'
+                f'  @top-right {{ content: {css_str(sub["name"] + " " + set_name(sub) + "　" + name)}; font-family: var(--serif);'
                 ' font-size: 7.5pt; letter-spacing: .12em; color: #7d5f30; }\n'
                 '  @bottom-center { content: "— " counter(page) " —"; font-family: "Cormorant Garamond", serif;'
                 ' font-size: 10pt; letter-spacing: .2em; color: #7d5f30; } }\n'
@@ -197,8 +216,8 @@ def render(sub, name, data, start=0):
                 f'html {{ counter-reset: page {start}; }}')
     return f"""<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">{PDF_FONTS}<style>{CSS}
 {page_css}</style></head><body>
-<header class="cv"><div><div class="eb">{html.escape(sub["en"])} · Web Review</div>
-<div class="ttl">{html.escape(sub["name"])} <em>web</em>確認問題</div><div class="lead">公認会計士試験</div></div>
+<header class="cv"><div><div class="eb">{html.escape(sub["en"])} · {html.escape(sub.get("set_en", "Web Review"))}</div>
+<div class="ttl">{html.escape(sub["name"])} {set_html(sub)}</div><div class="lead">公認会計士試験</div></div>
 <div class="cvr"><span class="ln">{lesson_no(name)}</span><span><span class="lname">{html.escape(name)}</span><span class="n">{nq}問</span></span></div></header>
 <div class="sub">{note}</div>
 <table><colgroup>{cols}</colgroup>
@@ -328,6 +347,12 @@ __SUBCSS__
     font-size: 14px; color: var(--ink2); background: var(--card); }
   .lp { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--gold-d);
     border: 1px solid rgba(163, 125, 69, .5); border-radius: 999px; padding: 3px 9px; }
+  /* 前に使っていた問題集（その科目の部分のいちばん下に小さく。ページ・記録はそのまま残っている） */
+  .arc { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 30px; padding: 11px 16px;
+    border-radius: 12px; border: 1px dashed var(--line2); color: var(--ink2); text-decoration: none; font-size: 13.5px; }
+  .arc .ae { display: block; font-family: var(--serif-en); font-style: italic; font-size: 13px; letter-spacing: .12em; color: var(--gold-d); }
+  .arc .an { flex: none; font-size: 12.5px; color: var(--mute); }
+  .arc:active { background: var(--tint); }
   /* 科目のタブの、今日の復習の数 */
   .subj .bd { position: absolute; top: -7px; right: -3px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px;
     border-radius: 9px; background: var(--red); color: #fff; font: 700 11px/18px var(--sans); letter-spacing: 0; text-align: center;
@@ -367,7 +392,7 @@ __SUBCSS__
 <header class="cover">
   <div class="wrap">
     <div class="top">__SUBEN__<span class="date" id="date"></span></div>
-    <h1 class="disp">__SUBNAME__<small>web確認問題</small></h1>
+    <h1 class="disp">__SUBNAME__<small>__SUBSET__</small></h1>
     <p class="lead">公認会計士試験</p>
     <nav class="subj" aria-label="科目">__TABS__</nav>
   </div>
@@ -795,7 +820,7 @@ WEB_HTML = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="theme-color" content="#1b2644">
-<title>__NAME__ web確認問題</title>
+<title>__NAME__ __SET__</title>
 __FONTS__
 <script>
   // 文字の設定（タイトル・問題部分それぞれ s/a/c/d）と○の日付の表示を、描画の前に反映する
@@ -1062,7 +1087,7 @@ __BASE__
       <a class="back" href="./">‹ 戻る</a>
       <button id="setBtn" aria-label="設定"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
-    <h1 class="disp"><span class="eb">__EN__ · Web Review</span>__NAME__ <em>web</em>確認問題</h1>
+    <h1 class="disp"><span class="eb">__EN__ · __SETEN__</span>__NAME__ __SETH__</h1>
     <section class="prog" aria-label="進み具合">
       <div class="ring" aria-hidden="true">
         <svg viewBox="0 0 64 64"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d9a3"/><stop offset="1" stop-color="#b98f4e"/></linearGradient></defs>
@@ -1527,6 +1552,7 @@ __SRJS__
     if (hl[2] === "today") fm = "today";
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   }
+  if (!QIDS.length) document.getElementById("none").textContent = "まだ問題がありません";
   applyFilter();
   // ---- テスト：いまの絞り込み・回の問題を、ばらばらの順で1問ずつ ----
   // ×はいつでも記録する（✖に戻って明日の復習へ）。○は今日の復習の問題（復習日が来た問題）と未着手の問題だけ記録し、
@@ -1634,11 +1660,12 @@ def build_web(sub):
     les = "\n".join(f'      <option value="{html.escape(l)}">{html.escape(l)}</option>' for l in lessons)
     page = (WEB_HTML.replace("__FONTS__", FONTS).replace("__BASE__", BASE_CSS)
             .replace("__NAME__", sub["name"]).replace("__EN__", sub["en"]).replace("__LS__", sub["ls"])
+            .replace("__SETEN__", sub.get("set_en", "Web Review")).replace("__SETH__", set_html(sub)).replace("__SET__", set_name(sub))
             .replace("__CLOUD__", sub["cloud"]).replace("__BACKUP__", sub["backup"])
             .replace("__TREE__", web_nodes(root)).replace("__LESSONS__", les).replace("__SRJS__", sr_js()))
     (BASE / sub["page"]).write_text(with_version(page), encoding="utf-8")
     n = sum(web_count(x) for x in root)
-    print(f"{sub['name']} web確認問題: {n}問 → {sub['page']}")
+    print(f"{sub['name']} {set_name(sub)}: {n}問 → {sub['page']}")
     return n
 
 
@@ -1653,13 +1680,26 @@ def check_font():
                          "  Linux: apt-get install -y fonts-noto-cjk を実行してから、もう一度実行してください。")
 
 
-def build_subject(sub, chrome, tmp):
-    """科目ごとに、回の PDF・web確認問題のページ・問題数（counts）を作り、入口ページのその科目の部分を返す"""
+def build_subject(sub, chrome, tmp, extra=""):
+    """科目ごとに、回の PDF・問題集のページ・問題数（counts）を作り、入口ページのその科目の部分を返す。
+    extra＝その科目の部分のいちばん下に足すもの（前に使っていた問題集へのリンク）。
+    archive の問題集は、ファイルを作ったうえで、その小さなリンクだけを返す"""
     lessons = load(sub)
     items = []
     counts = {}
     pages = 0  # ここまでの回のページ数の合計
     for name, data in lessons:
+        nq = sum(1 for r in data if r[0] not in ("h1", "h2"))
+        ln = lesson_no(name)
+        counts[name] = nq
+        # カードの左＝その回だけに絞り込んだ問題集のページ、右端の PDF＝その回の PDF（PDF を作る問題集だけ）
+        card = (f'    <li data-name="{html.escape(name)}"><a class="lm" data-fresh data-les="{html.escape(name)}" href="{sub["page"]}">'
+                f'<span class="ln">{ln}</span><span class="lt"><span class="lname disp">{html.escape(name)}</span>'
+                f'<span class="n">{nq}問</span></span></a>')
+        if not sub["pdf"]:
+            items.append(card + '</li>')
+            print(f"{sub['name']} {set_name(sub)} {name}: {nq}問")
+            continue
         fname = f"{sub['pdf']}_{name}.pdf"
         tmp.write_text(render(sub, name, data, pages), encoding="utf-8")
         # --virtual-time-budget: Google Fonts の読み込みを待ってから印刷する
@@ -1675,17 +1715,16 @@ def build_subject(sub, chrome, tmp):
         if b"/SMask" in pdf:
             print(f"注意: {fname} に半透明の重なり（SMask）があります。iPad で拡大するとぼやける原因になるので、"
                   "PDF の CSS は不透明な色だけにしてください")
-        nq = sum(1 for r in data if r[0] not in ("h1", "h2"))
-        ln = lesson_no(name)
-        # カードの左＝その回だけに絞り込んだ web確認問題、右端の PDF＝その回の PDF
-        items.append(f'    <li data-name="{html.escape(name)}"><a class="lm" data-fresh data-les="{html.escape(name)}" href="{sub["page"]}">'
-                     f'<span class="ln">{ln}</span><span class="lt"><span class="lname disp">{html.escape(name)}</span>'
-                     f'<span class="n">{nq}問</span></span></a>'
-                     f'<a class="lpw" data-pdf href="pdf/{html.escape(fname)}" aria-label="{html.escape(name)}の PDF"><span class="lp">PDF</span></a></li>')
-        counts[name] = nq
+        items.append(card + f'<a class="lpw" data-pdf href="pdf/{html.escape(fname)}" aria-label="{html.escape(name)}の PDF">'
+                     '<span class="lp">PDF</span></a></li>')
         print(f"{sub['name']} {name}: {nq}問 → pdf/{fname}")
     nweb = build_web(sub)
     (BASE / sub["counts"]).write_text(json.dumps(counts, ensure_ascii=False) + "\n", encoding="utf-8")
+    if sub.get("archive"):
+        # 前に使っていた問題集：その科目の部分のいちばん下に小さく（ページ・PDF・記録はそのまま残っている）
+        rng = f"{lessons[0][0]}〜{lessons[-1][0]}・" if len(lessons) > 1 else (f"{lessons[0][0]}・" if lessons else "")
+        return (f'  <a class="arc" data-fresh data-les="" href="{sub["page"]}"><span class="at"><span class="ae">Archive</span>'
+                f'これまでの一問一答（{set_name(sub)}）</span><span class="an">{html.escape(rng)}{nweb}問 ›</span></a>\n')
     # 入口ページで今日の復習を数えるための、問題の ID の短い印（ページの並び順）
     hs = " ".join(hid(i) for i in web_ids(load_web(sub)[0]))
     # 今日の復習（押すとその科目を「今日の復習」で開く）と、これから7日間の見込み（中身は画面側で入れる）
@@ -1694,8 +1733,9 @@ def build_subject(sub, chrome, tmp):
           '<span class="rn"><b>–</b>問</span><span class="rw"></span></a>\n'
           '    <div class="fcw"><div class="fch">これから7日間</div><div class="fc" role="list" aria-label="これから7日間の復習の数"></div></div>\n'
           '  </div>\n')
-    feat = (f'  <a class="feat" data-fresh data-les="" href="{sub["page"]}"><span class="fe">Web Review</span>'
-            f'<span class="ft disp">{sub["name"]} <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span>'
+    feat = (f'  <a class="feat" data-fresh data-les="" href="{sub["page"]}"><span class="fe">{html.escape(sub.get("set_en", "Web Review"))}</span>'
+            f'<span class="ft disp">{sub["name"]} <span class="nw">{set_html(sub)}</span></span>'
+            f'<span class="fd">{"1問ずつ答えを開いて、○×で復習" if set_name(sub) == "web確認問題" else "1問ずつ解いて、○×で復習"}</span>'
             f'<span class="fn"><b>{nweb}</b>問</span></a>\n')
     if items:
         lst = '  <ul class="les">\n' + "\n".join(items) + '\n  </ul>\n'
@@ -1703,8 +1743,8 @@ def build_subject(sub, chrome, tmp):
         lst = '  <p class="empty">まだ問題がありません</p>\n'
     return (f'<section class="only" data-sub="{sub["id"]}" data-counts="{sub["counts"]}" data-cloud="{sub["cloud"]}" '
             f'data-marks="{sub["ls"]}-toc-marks" data-q="{hs}">\n{feat}{rv}'
-            '  <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶと web確認問題が開きます</small></h2>\n'
-            f'{lst}</section>\n')
+            '  <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶとその回の問題が開きます</small></h2>\n'
+            f'{lst}{extra}</section>\n')
 
 
 def main():
@@ -1716,7 +1756,11 @@ def main():
         shutil.rmtree(PDF_DIR)  # 消した回の PDF が残らないように作り直す
     PDF_DIR.mkdir()
     tmp = BASE / "kigyoho.html"
-    sections = "".join(build_subject(sub, chrome, tmp) for sub in SUBJECTS)
+    links = {}  # 前に使っていた問題集へのリンク（科目の id ごと）
+    for x in SUBJECTS:
+        if x.get("archive"):
+            links[x["archive"]] = links.get(x["archive"], "") + build_subject(x, chrome, tmp)
+    sections = "".join(build_subject(x, chrome, tmp, links.get(x["id"], "")) for x in TABS)
     if tmp.exists():
         tmp.unlink()
     # 科目の切り替え：選んでいる科目（<html data-sub>）の部分だけを出し、タブの文字を紺にする。
@@ -1726,13 +1770,15 @@ def main():
         f'  html[data-sub="{x["id"]}"] .subj button[data-sub="{x["id"]}"] {{ color: #1b2644; }}\n'
         f'  html[data-sub="{x["id"]}"] .subj:not(.ready) button[data-sub="{x["id"]}"] {{'
         ' background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }\n'
-        for x in SUBJECTS)
-    tabs = "".join(f'<button class="disp" data-sub="{x["id"]}">{x["name"]}<span class="bd" hidden></span></button>' for x in SUBJECTS)
-    en = "".join(f'<span class="eb only" data-sub="{x["id"]}">{x["en"]}</span>' for x in SUBJECTS)
-    name = "".join(f'<span class="only" data-sub="{x["id"]}">{x["name"]}</span>' for x in SUBJECTS)
+        for x in TABS)
+    tabs = "".join(f'<button class="disp" data-sub="{x["id"]}">{x["name"]}<span class="bd" hidden></span></button>' for x in TABS)
+    en = "".join(f'<span class="eb only" data-sub="{x["id"]}">{x["en"]}</span>' for x in TABS)
+    name = "".join(f'<span class="only" data-sub="{x["id"]}">{x["name"]}</span>' for x in TABS)
+    # 表紙のタイトルの小さい字：その科目の問題集の名前（web確認問題・短答対策問題集）
+    sets = "".join(f'<span class="only" data-sub="{x["id"]}">{html.escape(set_name(x))}</span>' for x in TABS)
     page = (INDEX.replace("__FONTS__", FONTS).replace("__BASE__", BASE_CSS)
-            .replace("__SUBIDS__", json.dumps([x["id"] for x in SUBJECTS])).replace("__SUBDEF__", json.dumps(DEFAULT_SUB)).replace("__SUBCSS__", subcss)
-            .replace("__SUBEN__", en).replace("__SUBNAME__", name).replace("__TABS__", tabs)
+            .replace("__SUBIDS__", json.dumps([x["id"] for x in TABS])).replace("__SUBDEF__", json.dumps(DEFAULT_SUB)).replace("__SUBCSS__", subcss)
+            .replace("__SUBEN__", en).replace("__SUBNAME__", name).replace("__SUBSET__", sets).replace("__TABS__", tabs)
             .replace("__SECTIONS__", sections).replace("__SRJS__", sr_js()))
     (BASE / "index.html").write_text(with_version(page), encoding="utf-8")
     print("ok")
