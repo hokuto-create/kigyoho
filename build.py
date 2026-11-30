@@ -13,6 +13,9 @@ SUBJECTS = [
     {"id": "audit", "name": "監査論", "en": "Auditing", "csv": "audit_questions.csv", "page": "audit.html",
      "counts": "audit_counts.json", "pdf": "監査論", "ls": "kigyoho-audit", "cloud": "kigyoho:audit-marks",
      "backup": "kigyoho-audit-backup"},
+    {"id": "mgmt", "name": "管理会計論", "en": "Management Accounting", "csv": "mgmt_questions.csv", "page": "mgmt.html",
+     "counts": "mgmt_counts.json", "pdf": "管理会計論", "ls": "kigyoho-mgmt", "cloud": "kigyoho:mgmt-marks",
+     "backup": "kigyoho-mgmt-backup"},
 ]
 
 
@@ -261,6 +264,7 @@ __SUBCSS__
   .feat .ft { grid-column: 1; font-size: 23px; font-weight: 700; letter-spacing: .06em; line-height: 1.4; }
   .feat .ft em { font-family: var(--serif-en); font-style: italic; font-weight: 500; font-size: 1.15em; letter-spacing: 0;
     margin-right: .06em; color: var(--gold-d); }
+  .feat .ft .nw { white-space: nowrap; }  /* 科目名が長いときは「web確認問題」の前で折り返す */
   .feat .fd { grid-column: 1; font-size: 13px; color: var(--ink2); margin-top: 2px; }
   .feat .fn { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: center; justify-content: center;
     width: 66px; height: 66px; border-radius: 50%; background: var(--navy); color: var(--cream); font-size: 11px;
@@ -1190,7 +1194,7 @@ def build_subject(sub, chrome, tmp):
     nweb = build_web(sub)
     (BASE / sub["counts"]).write_text(json.dumps(counts, ensure_ascii=False) + "\n", encoding="utf-8")
     feat = (f'  <a class="feat" data-fresh data-les="" href="{sub["page"]}"><span class="fe">Web Review</span>'
-            f'<span class="ft disp">{sub["name"]} <em>web</em>確認問題</span><span class="fd">1問ずつ答えを開いて、○×で復習</span>'
+            f'<span class="ft disp">{sub["name"]} <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span>'
             f'<span class="fn"><b>{nweb}</b>問</span></a>\n')
     if items:
         lst = '  <ul class="les">\n' + "\n".join(items) + '\n  </ul>\n'
