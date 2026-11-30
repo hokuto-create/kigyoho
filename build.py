@@ -16,17 +16,20 @@ SUBJECTS = [
     {"id": "mgmt", "tab": "mgmt", "name": "管理会計論", "en": "Management Accounting", "csv": "mgmt_questions.csv", "page": "mgmt.html",
      "counts": "mgmt_counts.json", "pdf": "管理会計論", "ls": "kigyoho-mgmt", "cloud": "kigyoho:mgmt-marks",
      "backup": "kigyoho-mgmt-backup"},
-    # 企業法（2026-11-30 から）：配られた短答対策問題集を基本にして、それを解くための短答要点問題集を作る
-    {"id": "law-tanto", "tab": "law", "name": "企業法", "en": "Corporate Law", "set": "短答対策問題集", "set_en": "Short-Answer Practice",
-     "short": "短答", "role": "book", "lock": True, "csv": "law_tanto.csv", "page": "law_tanto.html", "counts": "law_tanto_counts.json",
-     "pdf": None, "ls": "kigyoho-law-tanto", "cloud": "kigyoho:law-tanto-marks", "backup": "kigyoho-law-tanto-backup"},
+    # 企業法（2026-11-30 から）：配られた短答対策問題集を基本にして、それを解くための短答要点問題集を作る（要点問題集が一番上）
     {"id": "law-yoten", "tab": "law", "name": "企業法", "en": "Corporate Law", "set": "短答要点問題集", "set_en": "Key Points",
      "short": "要点", "role": "yoten", "lock": True, "csv": "law_yoten.csv", "page": "law_yoten.html", "counts": "law_yoten_counts.json",
      "pdf": None, "ls": "kigyoho-law-yoten", "cloud": "kigyoho:law-yoten-marks", "backup": "kigyoho-law-yoten-backup"},
+    {"id": "law-tanto", "tab": "law", "name": "企業法", "en": "Corporate Law", "set": "短答対策問題集", "set_en": "Short-Answer Practice",
+     "short": "短答", "role": "book", "lock": True, "csv": "law_tanto.csv", "page": "law_tanto.html", "counts": "law_tanto_counts.json",
+     "pdf": None, "ls": "kigyoho-law-tanto", "cloud": "kigyoho:law-tanto-marks", "backup": "kigyoho-law-tanto-backup"},
     # 企業法のこれまでの一問一答（web確認問題 第1〜3回）。最初からある問題集なので、ファイル名・保存先は最初のまま
     {"id": "law-qa", "tab": "law", "archive": True, "name": "企業法", "en": "Corporate Law", "csv": "questions.csv", "page": "toc.html",
      "counts": "counts.json", "pdf": "企業法", "ls": "kigyoho", "cloud": "kigyoho:marks", "backup": "kigyoho-backup"},
-    # 監査論（2026-11-30 から）：配られた確認問題集・短答対策問題集と、それを解くための短答要点問題集
+    # 監査論（2026-11-30 から）：配られた確認問題集・短答対策問題集と、それを解くための短答要点問題集（要点問題集が一番上）
+    {"id": "audit-yoten", "tab": "audit", "name": "監査論", "en": "Auditing", "set": "短答要点問題集", "set_en": "Key Points",
+     "short": "要点", "role": "yoten", "lock": True, "csv": "audit_yoten.csv", "page": "audit_yoten.html", "counts": "audit_yoten_counts.json",
+     "pdf": None, "ls": "kigyoho-audit-yoten", "cloud": "kigyoho:audit-yoten-marks", "backup": "kigyoho-audit-yoten-backup"},
     {"id": "audit-kakunin", "tab": "audit", "name": "監査論", "en": "Auditing", "set": "確認問題集", "set_en": "Review Questions",
      "short": "確認", "role": "book", "lock": True, "csv": "audit_kakunin.csv", "page": "audit_kakunin.html",
      "counts": "audit_kakunin_counts.json", "pdf": None, "ls": "kigyoho-audit-kakunin", "cloud": "kigyoho:audit-kakunin-marks",
@@ -34,9 +37,6 @@ SUBJECTS = [
     {"id": "audit-tanto", "tab": "audit", "name": "監査論", "en": "Auditing", "set": "短答対策問題集", "set_en": "Short-Answer Practice",
      "short": "短答", "role": "book", "lock": True, "csv": "audit_tanto.csv", "page": "audit_tanto.html", "counts": "audit_tanto_counts.json",
      "pdf": None, "ls": "kigyoho-audit-tanto", "cloud": "kigyoho:audit-tanto-marks", "backup": "kigyoho-audit-tanto-backup"},
-    {"id": "audit-yoten", "tab": "audit", "name": "監査論", "en": "Auditing", "set": "短答要点問題集", "set_en": "Key Points",
-     "short": "要点", "role": "yoten", "lock": True, "csv": "audit_yoten.csv", "page": "audit_yoten.html", "counts": "audit_yoten_counts.json",
-     "pdf": None, "ls": "kigyoho-audit-yoten", "cloud": "kigyoho:audit-yoten-marks", "backup": "kigyoho-audit-yoten-backup"},
     # 監査論のこれまでの web確認問題（入門 第1回）。ファイル名・保存先は最初のまま
     {"id": "audit-qa", "tab": "audit", "archive": True, "name": "監査論", "en": "Auditing", "csv": "audit_questions.csv",
      "page": "audit.html", "counts": "audit_counts.json", "pdf": "監査論", "ls": "kigyoho-audit", "cloud": "kigyoho:audit-marks",

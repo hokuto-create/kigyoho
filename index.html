@@ -219,13 +219,13 @@
   </ul>
 </section>
 <section class="only multi" data-sub="law">
-  <div class="setc" data-q="" data-cloud="kigyoho:law-tanto-marks" data-marks="kigyoho-law-tanto-toc-marks">
-    <a class="sm" data-fresh data-les="" href="law_tanto.html"><span class="fe">Short-Answer Practice</span><span class="ft disp">短答対策問題集</span><span class="fd">配られた問題集。1問ずつ解いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
-    <a class="st" data-fresh data-les="" data-f="today" href="law_tanto.html"><span class="stl">今日の復習</span><span class="stn"><b>–</b>問</span><span class="stw"></span></a>
-  </div>
   <div class="setc" data-q="" data-cloud="kigyoho:law-yoten-marks" data-marks="kigyoho-law-yoten-toc-marks">
     <a class="sm" data-fresh data-les="" href="law_yoten.html"><span class="fe">Key Points</span><span class="ft disp">短答要点問題集</span><span class="fd">問題集を解くための要点。1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
     <a class="st" data-fresh data-les="" data-f="today" href="law_yoten.html"><span class="stl">今日の復習</span><span class="stn"><b>–</b>問</span><span class="stw"></span></a>
+  </div>
+  <div class="setc" data-q="" data-cloud="kigyoho:law-tanto-marks" data-marks="kigyoho-law-tanto-toc-marks">
+    <a class="sm" data-fresh data-les="" href="law_tanto.html"><span class="fe">Short-Answer Practice</span><span class="ft disp">短答対策問題集</span><span class="fd">配られた問題集。1問ずつ解いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
+    <a class="st" data-fresh data-les="" data-f="today" href="law_tanto.html"><span class="stl">今日の復習</span><span class="stn"><b>–</b>問</span><span class="stw"></span></a>
   </div>
   <div class="rv">
     <div class="rvt"><span class="rl">今日の合計</span><span class="rn"><b>–</b>問</span><span class="rw"></span></div>
@@ -236,6 +236,10 @@
   <a class="arc" data-fresh data-les="" href="toc.html"><span class="at"><span class="ae">Archive</span>これまでの一問一答（web確認問題）</span><span class="an">第1回〜第3回・66問 ›</span></a>
 </section>
 <section class="only multi" data-sub="audit">
+  <div class="setc" data-q="" data-cloud="kigyoho:audit-yoten-marks" data-marks="kigyoho-audit-yoten-toc-marks">
+    <a class="sm" data-fresh data-les="" href="audit_yoten.html"><span class="fe">Key Points</span><span class="ft disp">短答要点問題集</span><span class="fd">問題集を解くための要点。1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
+    <a class="st" data-fresh data-les="" data-f="today" href="audit_yoten.html"><span class="stl">今日の復習</span><span class="stn"><b>–</b>問</span><span class="stw"></span></a>
+  </div>
   <div class="setc" data-q="" data-cloud="kigyoho:audit-kakunin-marks" data-marks="kigyoho-audit-kakunin-toc-marks">
     <a class="sm" data-fresh data-les="" href="audit_kakunin.html"><span class="fe">Review Questions</span><span class="ft disp">確認問題集</span><span class="fd">配られた問題集。1問ずつ解いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
     <a class="st" data-fresh data-les="" data-f="today" href="audit_kakunin.html"><span class="stl">今日の復習</span><span class="stn"><b>–</b>問</span><span class="stw"></span></a>
@@ -243,10 +247,6 @@
   <div class="setc" data-q="" data-cloud="kigyoho:audit-tanto-marks" data-marks="kigyoho-audit-tanto-toc-marks">
     <a class="sm" data-fresh data-les="" href="audit_tanto.html"><span class="fe">Short-Answer Practice</span><span class="ft disp">短答対策問題集</span><span class="fd">配られた問題集。1問ずつ解いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
     <a class="st" data-fresh data-les="" data-f="today" href="audit_tanto.html"><span class="stl">今日の復習</span><span class="stn"><b>–</b>問</span><span class="stw"></span></a>
-  </div>
-  <div class="setc" data-q="" data-cloud="kigyoho:audit-yoten-marks" data-marks="kigyoho-audit-yoten-toc-marks">
-    <a class="sm" data-fresh data-les="" href="audit_yoten.html"><span class="fe">Key Points</span><span class="ft disp">短答要点問題集</span><span class="fd">問題集を解くための要点。1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
-    <a class="st" data-fresh data-les="" data-f="today" href="audit_yoten.html"><span class="stl">今日の復習</span><span class="stn"><b>–</b>問</span><span class="stw"></span></a>
   </div>
   <div class="rv">
     <div class="rvt"><span class="rl">今日の合計</span><span class="rn"><b>–</b>問</span><span class="rw"></span></div>
@@ -558,7 +558,7 @@
   window.addEventListener("pageshow", function (e) { if (e.persisted) refreshReviews(); });
 </script>
 <script>
-  var APP_VERSION = "c0068f7699cc";
+  var APP_VERSION = "a683d97908df";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
