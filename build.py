@@ -47,7 +47,8 @@ def load(sub):
                 if not rows:
                     if h1: rows.append(("h1", h1))
                     if h2: rows.append(("h2", h2))
-                rows.append((r["no"], r["page"], r["question"], r["answer"], (r.get("level") or "").strip() == "上"))
+                rows.append((r["no"], r["page"], r["question"], r["answer"], (r.get("level") or "").strip() == "上",
+                             (r.get("hint") or "").strip()))
     for _, rows in lessons:
         # 回の末尾に問題のない見出しが残っていたら外す（次の回の頭に繰り返して載る）
         while rows and rows[-1][0] in ("h1", "h2"):
@@ -118,6 +119,11 @@ td.q { font-weight: 700; line-height: 1.7; letter-spacing: .02em; }
 td.ans { background: #fbf6ef; border-left: .5mm solid #dea8a0; color: #b3332a; height: 13mm;
   font-size: 9pt; line-height: 1.75; letter-spacing: .01em; }
 td.ans b { color: #8e1f17; font-weight: 700; box-shadow: inset 0 -.42em 0 #f7e3b7; }
+/* ヒント（穴埋め。問題と答えの間の列。右を隠して解き、出てこないときだけ見る）：紺の字・薄い生成り・左に金の線。空欄は濃い金 */
+td.hint { background: #faf6ec; border-left: .5mm solid #d5ba86; color: #1d2943; font-size: 9pt; line-height: 1.75; letter-spacing: .01em; }
+/* 空欄は1本の金の下線にする（明朝の＿は切れて見えるので、字は地の色にして隠し、幅だけ使う。行末で割れない） */
+td.hint .bl { display: inline-block; margin: 0 .3mm; padding: 0 .5mm; line-height: 1.15; color: #faf6ec;
+  border-bottom: .3mm solid #7d5f30; white-space: nowrap; }
 /* 編・章（番号は濃い金）と節 */
 tr.h1 td { padding: 4.2mm 2.5mm 2.2mm; font-size: 12.5pt; font-weight: 700; letter-spacing: .05em; color: #1d2943;
   border-bottom: .5mm solid #dcc08a; }
@@ -141,20 +147,29 @@ def css_str(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def hint_html(h):
+    """ヒント（穴埋め）の HTML。空欄（＿＿）を span.bl で包み、1本の金の下線で描く（web確認問題と PDF で共通）"""
+    return re.sub(r"＿+", lambda m: f'<span class="bl">{m.group()}</span>', h)
+
+
 def render(sub, name, data, start=0):
     """start: この回より前の回のページ数の合計（ページ番号を全体の通し番号にする）"""
+    # ヒント（穴埋め）のある回は、問題と答えの間にヒントの列を入れる（右を隠して解き、出てこないときはヒントだけ見る）
+    has_hint = any(r[5] for r in data if r[0] not in ("h1", "h2"))
+    ncol = 6 if has_hint else 5
     # 見出しの連続とその直後の問題1問を1つの tbody（keep）にまとめる
     bodies, pending = [], []
     for r in data:
         if r[0] in ("h1", "h2"):
             num, sp, rest = r[1].partition("　")  # 「第1章　…」の「第1章」は濃い金
             t = f'<span class="tn">{html.escape(num)}</span>{sp}{html.escape(rest)}' if sp and r[0] == "h1" else html.escape(r[1])
-            pending.append(f'<tr class="{r[0]}"><td colspan="5">{t}</td></tr>')
+            pending.append(f'<tr class="{r[0]}"><td colspan="{ncol}">{t}</td></tr>')
         else:
-            n, pg, q, a, adv = r
+            n, pg, q, a, adv, hint = r
             mark = ADV_MARK if adv else ""
+            hcell = f'<td class="hint">{hint_html(hint)}</td>' if has_hint else ""
             tr = (f'<tr><td class="chk"><span class="box"></span><span class="box"></span><span class="box"></span></td><td class="no">{n}{mark}</td><td class="pg">{pg}</td>'
-                  f'<td class="q">{html.escape(q)}</td><td class="ans">{a}</td>'
+                  f'<td class="q">{html.escape(q)}</td>{hcell}<td class="ans">{a}</td>'
                   '</tr>')
             if pending:
                 bodies.append('<tbody class="keep">' + "".join(pending) + tr + '</tbody>')
@@ -164,6 +179,14 @@ def render(sub, name, data, start=0):
     if pending:
         bodies.append('<tbody>' + "".join(pending) + '</tbody>')
     nq = sum(1 for r in data if r[0] not in ("h1", "h2"))
+    if has_hint:
+        note = f"ヒント・答えは右の列。隠して解き、出てこないときはヒント（穴埋め）を見る。間違えたら□に印。3回連続正解で卒業。{ADV_MARK}＝上級の範囲。"
+        cols = '<col style="width:19mm"><col style="width:11mm"><col style="width:11mm"><col style="width:19%"><col style="width:27%"><col>'
+        heads = "<th>チェック</th><th>No</th><th>頁</th><th>問題</th><th>ヒント</th><th>答え</th>"
+    else:
+        note = f"答えは右列。隠して解き、間違えたら□に印。3回連続正解で卒業。{ADV_MARK}＝上級の範囲。"
+        cols = '<col style="width:19mm"><col style="width:11mm"><col style="width:11mm"><col style="width:38%"><col>'
+        heads = "<th>チェック</th><th>No</th><th>頁</th><th>問題</th><th>答え</th>"
     # ページの紙の色・2ページ目からの右上の見出し・下のページ番号（通し番号）
     page_css = (f'@page {{ size: A4; margin: 15mm 12mm 14mm 12mm; background: #f7f2e8;\n'
                 f'  @top-right {{ content: {css_str(sub["name"] + " web確認問題　" + name)}; font-family: var(--serif);'
@@ -177,9 +200,9 @@ def render(sub, name, data, start=0):
 <header class="cv"><div><div class="eb">{html.escape(sub["en"])} · Web Review</div>
 <div class="ttl">{html.escape(sub["name"])} <em>web</em>確認問題</div><div class="lead">公認会計士試験</div></div>
 <div class="cvr"><span class="ln">{lesson_no(name)}</span><span><span class="lname">{html.escape(name)}</span><span class="n">{nq}問</span></span></div></header>
-<div class="sub">答えは右列。隠して解き、間違えたら□に印。3回連続正解で卒業。{ADV_MARK}＝上級の範囲。</div>
-<table><colgroup><col style="width:19mm"><col style="width:11mm"><col style="width:11mm"><col style="width:38%"><col></colgroup>
-<thead><tr><th>チェック</th><th>No</th><th>頁</th><th>問題</th><th>答え</th></tr></thead>
+<div class="sub">{note}</div>
+<table><colgroup>{cols}</colgroup>
+<thead><tr>{heads}</tr></thead>
 {''.join(bodies)}</table></body></html>"""
 
 
@@ -686,7 +709,7 @@ def sr_js():
 # ---------- web確認問題（一問一答を1問ずつ、web で） ----------
 def load_web(sub):
     """問題データ（questions.csv など）を 編→章→節→問題 の木にする（回をまたいで同じ編・章・節はまとめる）。
-    問題は {"lesson","no","page","q","a","adv"}。頁が空欄の問題は直前の問題の頁を使う。"""
+    問題は {"lesson","no","page","q","a","adv","h"}（h＝ヒント（穴埋め）。なければ空）。頁が空欄の問題は直前の問題の頁を使う。"""
     root = []
     lessons = []
     h1 = h2 = h3 = None
@@ -715,7 +738,8 @@ def load_web(sub):
             elif t == "q":
                 page = (r["page"] or "").strip() or page
                 (h3 or h2 or h1)["qs"].append({"lesson": lesson, "no": r["no"], "page": page, "q": r["question"],
-                                         "a": r["answer"], "adv": (r.get("level") or "").strip() == "上"})
+                                         "a": r["answer"], "adv": (r.get("level") or "").strip() == "上",
+                                         "h": (r.get("hint") or "").strip()})
     return root, lessons
 
 
@@ -740,10 +764,13 @@ def web_nodes(nodes, lv=1, parent=""):
         for q in n["qs"]:
             adv = '<span class="adv">上級</span>' if q["adv"] else ""
             pg = f'<span class="pg">{html.escape(q["page"])}</span>' if q["page"] else ""
+            # ヒント（穴埋め）：問題の下の「ヒント」ボタンで開く（答えは開かない）。思い出せないときだけ見る
+            hint = (f'<button type="button" class="hbtn" aria-expanded="false">ヒント</button>'
+                    f'<div class="hint" hidden>{hint_html(q["h"])}</div>') if q["h"] else ""
             qs.append(f'<details class="q" data-l="{html.escape(q["lesson"])}"><summary><div class="qm">'
                       f'<span class="ck" data-id="q:{html.escape(q["q"])}"><i></i><i></i><i></i></span>'
                       f'<span class="no">No.{html.escape(q["no"])}</span>{pg}{adv}<span class="lad"></span></div>'
-                      f'<div class="qt">{html.escape(q["q"])}</div></summary><div class="ans"><div class="atext">{q["a"]}</div>'
+                      f'<div class="qt">{html.escape(q["q"])}</div>{hint}</summary><div class="ans"><div class="atext">{q["a"]}</div>'
                       '<div class="judge"><button class="jx" data-r="x">× できなかった</button>'
                       '<button class="jo" data-r="o">○ できた</button>'
                       '<button class="jundo" data-r="">最後の印を消す</button></div></div></details>')
@@ -903,7 +930,24 @@ __BASE__
   .atext { color: var(--red); font-size: 15px; line-height: 1.9; letter-spacing: .02em; background: var(--tint);
     border-radius: 10px; padding: 12px 12px 12px 13px; border-left: 3px solid rgba(179, 51, 42, .35); }
   .atext b { color: var(--red-d); background: linear-gradient(transparent 64%, rgba(240, 196, 92, .34) 64%); }
+  /* ヒント（穴埋め）：問題の下の「ヒント」で開く（答えは開かない）。答え（赤）と分けて紺の字・金の線。空欄（＿＿）は濃い金 */
+  .hbtn { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; font: inherit; font-family: var(--sans);
+    font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--gold-d); background: var(--card);
+    border: 1px solid rgba(163, 125, 69, .55); border-radius: 999px; padding: 6px 14px 6px 13px; cursor: pointer; }
+  .hbtn::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+    transform: translateY(-2px) rotate(45deg); transition: transform .25s; }
+  .hbtn.on { color: var(--cream); background: var(--gold-d); border-color: var(--gold-d); }
+  .hbtn.on::after { transform: translateY(1px) rotate(-135deg); }
+  .hbtn[hidden] { display: none; }
+  .hint { box-sizing: border-box; margin-top: 10px; color: var(--ink); font-size: 15px; line-height: 1.9; letter-spacing: .02em;
+    background: #faf6ec; border-radius: 10px; padding: 12px 12px 12px 13px; border-left: 3px solid rgba(163, 125, 69, .55); }
+  .hint[hidden] { display: none; }
+  /* 空欄は1本の金の下線にする（明朝の＿は切れて見えるので、字は隠して幅だけ使う。行末で割れない） */
+  .hint .bl { display: inline-block; margin: 0 .1em; padding: 0 .14em; line-height: 1.2; color: transparent;
+    border-bottom: 1.5px solid var(--gold-d); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .hbtn::after { transition: none; } }
   @media (min-width: 640px) {
+    .hint { font-size: 16px; padding: 14px 18px; }
     .lv1 > .hd { font-size: 19px; padding: 16px 20px; }
     .lv2 > .hd { font-size: 17px; }
     .lv3 > .hd { font-size: 16px; }
@@ -1000,6 +1044,8 @@ __BASE__
   .tles { margin-left: auto; font-size: 12px; color: var(--mute); }
   #tCard .qt { font-size: 17px; margin: 10px 0 16px; }
   #tCard .atext { margin-top: 2px; }
+  #tCard .hbtn { margin: 0 0 10px; }
+  #tCard .hint { margin: 0 0 12px; }
   .tbig { display: block; width: 100%; min-height: 48px; margin-top: 6px; font: inherit; font-size: 15px; font-weight: 700;
     letter-spacing: .06em; color: var(--cream); background: var(--navy); border: 0; border-radius: 12px; cursor: pointer; }
   .tbig[hidden] { display: none; }
@@ -1096,6 +1142,8 @@ __TREE__
     <div id="tCard" hidden>
       <div class="qm tmeta"><span class="no" id="tNo"></span><span class="pg" id="tPg"></span><span class="adv" id="tAdv" hidden>上級</span><span class="tles" id="tLes"></span></div>
       <div class="qt" id="tQ"></div>
+      <button type="button" class="hbtn" id="tHintBtn" aria-expanded="false" hidden>ヒント</button>
+      <div class="hint" id="tHint" hidden></div>
       <button class="tbig" id="tShow">答えを見る</button>
       <div id="tAns" hidden>
         <div class="atext" id="tA"></div>
@@ -1154,6 +1202,31 @@ __TREE__
   }
   document.querySelectorAll("details.q > summary, details.h > summary").forEach(function (sm) {
     sm.addEventListener("click", function (e) { e.preventDefault(); toggle(sm.parentNode); });
+  });
+  // ヒント（穴埋め）：「ヒント」でヌルッと開閉する（答えは開かない）。開いたヒントの文をタップすると、ふつうどおり答えが開く
+  function slideHint(b) {
+    var box = b.nextElementSibling, opening = !b.classList.contains("on");
+    b.classList.toggle("on", opening);
+    b.setAttribute("aria-expanded", String(opening));
+    if (box._anim) { box._anim.cancel(); box._anim = null; box.style.overflow = ""; }   // 動いている途中なら、そこから逆へ
+    if (reduceMotion || !box.animate) { box.hidden = !opening; return; }
+    box.hidden = false;
+    var cs = getComputedStyle(box), h = box.offsetHeight;
+    var shut = { height: "0px", marginTop: "0px", marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 };
+    var full = { height: h + "px", marginTop: cs.marginTop, marginBottom: cs.marginBottom, paddingTop: cs.paddingTop,
+      paddingBottom: cs.paddingBottom, opacity: 1 };
+    var ms = Math.min(620, 380 + h / 5);
+    box.style.overflow = "hidden";
+    var an = box._anim = box.animate(opening ? [shut, full] : [full, shut],
+      { duration: opening ? ms : ms * 0.7, easing: "cubic-bezier(.25, .8, .25, 1)" });
+    an.onfinish = function () {
+      if (box._anim !== an) return;
+      box._anim = null; box.style.overflow = "";
+      if (!opening) box.hidden = true;
+    };
+  }
+  document.querySelectorAll("#tree .hbtn").forEach(function (b) {
+    b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); slideHint(b); });
   });
   var KEY = "__LS__-web-open";
   function save() {
@@ -1493,10 +1566,15 @@ __SRJS__
     document.getElementById("tLes").textContent = q.dataset.l;
     document.getElementById("tQ").textContent = q.querySelector(".qt").textContent;
     document.getElementById("tA").innerHTML = q.querySelector(".atext").innerHTML;
+    var hn = q.querySelector(".hint"), hb = document.getElementById("tHintBtn"), hx = document.getElementById("tHint");
+    if (hx._anim) { hx._anim.cancel(); hx._anim = null; hx.style.overflow = ""; }
+    hb.hidden = !hn; hb.classList.remove("on"); hb.setAttribute("aria-expanded", "false");   // ヒントは閉じた状態から
+    hx.hidden = true; hx.innerHTML = hn ? hn.innerHTML : "";
     document.getElementById("tAns").hidden = true;
     document.getElementById("tShow").hidden = false;
     tView("card");
   }
+  document.getElementById("tHintBtn").onclick = function () { slideHint(this); };
   document.getElementById("tShow").onclick = function () {
     document.getElementById("tAns").hidden = false;
     this.hidden = true;

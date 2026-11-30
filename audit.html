@@ -168,7 +168,24 @@
   .atext { color: var(--red); font-size: 15px; line-height: 1.9; letter-spacing: .02em; background: var(--tint);
     border-radius: 10px; padding: 12px 12px 12px 13px; border-left: 3px solid rgba(179, 51, 42, .35); }
   .atext b { color: var(--red-d); background: linear-gradient(transparent 64%, rgba(240, 196, 92, .34) 64%); }
+  /* ヒント（穴埋め）：問題の下の「ヒント」で開く（答えは開かない）。答え（赤）と分けて紺の字・金の線。空欄（＿＿）は濃い金 */
+  .hbtn { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; font: inherit; font-family: var(--sans);
+    font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--gold-d); background: var(--card);
+    border: 1px solid rgba(163, 125, 69, .55); border-radius: 999px; padding: 6px 14px 6px 13px; cursor: pointer; }
+  .hbtn::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+    transform: translateY(-2px) rotate(45deg); transition: transform .25s; }
+  .hbtn.on { color: var(--cream); background: var(--gold-d); border-color: var(--gold-d); }
+  .hbtn.on::after { transform: translateY(1px) rotate(-135deg); }
+  .hbtn[hidden] { display: none; }
+  .hint { box-sizing: border-box; margin-top: 10px; color: var(--ink); font-size: 15px; line-height: 1.9; letter-spacing: .02em;
+    background: #faf6ec; border-radius: 10px; padding: 12px 12px 12px 13px; border-left: 3px solid rgba(163, 125, 69, .55); }
+  .hint[hidden] { display: none; }
+  /* 空欄は1本の金の下線にする（明朝の＿は切れて見えるので、字は隠して幅だけ使う。行末で割れない） */
+  .hint .bl { display: inline-block; margin: 0 .1em; padding: 0 .14em; line-height: 1.2; color: transparent;
+    border-bottom: 1.5px solid var(--gold-d); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .hbtn::after { transition: none; } }
   @media (min-width: 640px) {
+    .hint { font-size: 16px; padding: 14px 18px; }
     .lv1 > .hd { font-size: 19px; padding: 16px 20px; }
     .lv2 > .hd { font-size: 17px; }
     .lv3 > .hd { font-size: 16px; }
@@ -265,6 +282,8 @@
   .tles { margin-left: auto; font-size: 12px; color: var(--mute); }
   #tCard .qt { font-size: 17px; margin: 10px 0 16px; }
   #tCard .atext { margin-top: 2px; }
+  #tCard .hbtn { margin: 0 0 10px; }
+  #tCard .hint { margin: 0 0 12px; }
   .tbig { display: block; width: 100%; min-height: 48px; margin-top: 6px; font: inherit; font-size: 15px; font-weight: 700;
     letter-spacing: .06em; color: var(--cream); background: var(--navy); border: 0; border-radius: 12px; cursor: pointer; }
   .tbig[hidden] { display: none; }
@@ -361,6 +380,8 @@
     <div id="tCard" hidden>
       <div class="qm tmeta"><span class="no" id="tNo"></span><span class="pg" id="tPg"></span><span class="adv" id="tAdv" hidden>上級</span><span class="tles" id="tLes"></span></div>
       <div class="qt" id="tQ"></div>
+      <button type="button" class="hbtn" id="tHintBtn" aria-expanded="false" hidden>ヒント</button>
+      <div class="hint" id="tHint" hidden></div>
       <button class="tbig" id="tShow">答えを見る</button>
       <div id="tAns" hidden>
         <div class="atext" id="tA"></div>
@@ -419,6 +440,31 @@
   }
   document.querySelectorAll("details.q > summary, details.h > summary").forEach(function (sm) {
     sm.addEventListener("click", function (e) { e.preventDefault(); toggle(sm.parentNode); });
+  });
+  // ヒント（穴埋め）：「ヒント」でヌルッと開閉する（答えは開かない）。開いたヒントの文をタップすると、ふつうどおり答えが開く
+  function slideHint(b) {
+    var box = b.nextElementSibling, opening = !b.classList.contains("on");
+    b.classList.toggle("on", opening);
+    b.setAttribute("aria-expanded", String(opening));
+    if (box._anim) { box._anim.cancel(); box._anim = null; box.style.overflow = ""; }   // 動いている途中なら、そこから逆へ
+    if (reduceMotion || !box.animate) { box.hidden = !opening; return; }
+    box.hidden = false;
+    var cs = getComputedStyle(box), h = box.offsetHeight;
+    var shut = { height: "0px", marginTop: "0px", marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 };
+    var full = { height: h + "px", marginTop: cs.marginTop, marginBottom: cs.marginBottom, paddingTop: cs.paddingTop,
+      paddingBottom: cs.paddingBottom, opacity: 1 };
+    var ms = Math.min(620, 380 + h / 5);
+    box.style.overflow = "hidden";
+    var an = box._anim = box.animate(opening ? [shut, full] : [full, shut],
+      { duration: opening ? ms : ms * 0.7, easing: "cubic-bezier(.25, .8, .25, 1)" });
+    an.onfinish = function () {
+      if (box._anim !== an) return;
+      box._anim = null; box.style.overflow = "";
+      if (!opening) box.hidden = true;
+    };
+  }
+  document.querySelectorAll("#tree .hbtn").forEach(function (b) {
+    b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); slideHint(b); });
   });
   var KEY = "kigyoho-audit-web-open";
   function save() {
@@ -862,10 +908,15 @@
     document.getElementById("tLes").textContent = q.dataset.l;
     document.getElementById("tQ").textContent = q.querySelector(".qt").textContent;
     document.getElementById("tA").innerHTML = q.querySelector(".atext").innerHTML;
+    var hn = q.querySelector(".hint"), hb = document.getElementById("tHintBtn"), hx = document.getElementById("tHint");
+    if (hx._anim) { hx._anim.cancel(); hx._anim = null; hx.style.overflow = ""; }
+    hb.hidden = !hn; hb.classList.remove("on"); hb.setAttribute("aria-expanded", "false");   // ヒントは閉じた状態から
+    hx.hidden = true; hx.innerHTML = hn ? hn.innerHTML : "";
     document.getElementById("tAns").hidden = true;
     document.getElementById("tShow").hidden = false;
     tView("card");
   }
+  document.getElementById("tHintBtn").onclick = function () { slideHint(this); };
   document.getElementById("tShow").onclick = function () {
     document.getElementById("tAns").hidden = false;
     this.hidden = true;
@@ -916,7 +967,7 @@
   });
 </script>
 <script>
-  var APP_VERSION = "4bae8248b06b";
+  var APP_VERSION = "3b4ca226c035";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
