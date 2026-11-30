@@ -338,11 +338,16 @@
   // 復習ラダー（DayFlow と同じ）：□の印を左から順に見て段階を決める
   //   初回○→◎（復習不要）、初回×→✖。×はどの段階からでも✖に戻る。○で1段進む（✖→△→○→◎）
   //   次の復習日：✖＝翌日、△＝3日後、○＝1週間後（最後に印を付けた日から）
-  // 試験日（EXAM）が決まっていれば：最後の印が試験日の EXAM_FROM 日前より前で、次の復習日が試験日の EXAM_TO 日前より後
-  //   （◎で次の復習日がないときも）の問題は、試験日の EXAM_FROM〜EXAM_TO 日前のどこか（問題ごとに散らす）に寄せる。
-  //   直前の EXAM_TO 日はテキストを回すので空けておく
+  // 試験日（次の試験＝EXAMS のうち初日が今日以降で一番早いものの初日）があれば：最後の印が試験日の EXAM_FROM 日前より前で、
+  //   次の復習日が試験日の EXAM_TO 日前より後（◎で次の復習日がないときも）の問題は、試験日の EXAM_FROM〜EXAM_TO 日前の
+  //   どこか（問題ごとに散らす）に寄せる。直前の EXAM_TO 日はテキストを回すので空けておく
   var SR_DAYS = { 1: 1, 2: 3, 3: 7 }, SR_MARK = { 1: "✕", 2: "△", 3: "○", 4: "◎" };
-  var EXAM = "", EXAM_FROM = 28, EXAM_TO = 14;
+  var EXAMS = [{"name": "短答式", "d": "2027-05-23", "e": "2027-05-23"}, {"name": "論文式", "d": "2027-08-20", "e": "2027-08-22"}], EXAM_FROM = 28, EXAM_TO = 14;
+  function nextExam() {           // 次の試験（初日が今日以降で一番早いもの）。なければ null
+    var t = today();
+    for (var i = 0; i < EXAMS.length; i++) if (EXAMS[i].d >= t) return EXAMS[i];
+    return null;
+  }
   function ladder(m, id) {
     var st = 0, last = "", n = 0;
     if (m) m.v.forEach(function (c, i) {
@@ -351,8 +356,8 @@
       st = st === 0 ? (c === "o" ? 4 : 1) : (c === "x" ? 1 : Math.min(st + 1, 4));
       last = m.d[i] || today();
     });
-    var due = st >= 1 && st <= 3 ? addDays(last, SR_DAYS[st]) : null, exam = false;
-    if (EXAM && n && today() <= EXAM && last < addDays(EXAM, -EXAM_FROM) && (due === null || due > addDays(EXAM, -EXAM_TO))) {
+    var due = st >= 1 && st <= 3 ? addDays(last, SR_DAYS[st]) : null, exam = false, ex = nextExam(), EXAM = ex ? ex.d : "";
+    if (EXAM && n && last < addDays(EXAM, -EXAM_FROM) && (due === null || due > addDays(EXAM, -EXAM_TO))) {
       due = addDays(EXAM, -EXAM_FROM + parseInt(hid(id || ""), 16) % (EXAM_FROM - EXAM_TO + 1));
       exam = true;
     }
@@ -461,7 +466,7 @@
   window.addEventListener("pageshow", function (e) { if (e.persisted) refreshReviews(); });
 </script>
 <script>
-  var APP_VERSION = "65e9777daa22";
+  var APP_VERSION = "0fd720b4caa2";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });

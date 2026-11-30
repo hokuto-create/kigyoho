@@ -545,8 +545,12 @@ def with_version(page):
 
 
 # ---------- 復習の計算（web確認問題と入口ページで共通の JS） ----------
-# 試験日（"YYYY-MM-DD"）。決まったら入れる。空なら試験日の寄せはしない
-EXAM_DATE = ""
+# 試験（名前・初日・最終日。"YYYY-MM-DD"、早い順）。次の試験（初日が今日以降で一番早いもの）の初日を試験日として寄せる。
+# 空なら試験日の寄せはしない。3科目（企業法・監査論・管理会計論）とも短答式・論文式の両方にある
+EXAMS = [
+    ("短答式", "2027-05-23", "2027-05-23"),
+    ("論文式", "2027-08-20", "2027-08-22"),
+]
 # 試験日の何日前から何日前までに寄せるか（直前の2週間はテキストを回すので空けておく）
 EXAM_PULL = (28, 14)
 
@@ -607,11 +611,16 @@ SR_JS = """  // ---- 復習の計算（web確認問題・入口ページで共�
   // 復習ラダー（DayFlow と同じ）：□の印を左から順に見て段階を決める
   //   初回○→◎（復習不要）、初回×→✖。×はどの段階からでも✖に戻る。○で1段進む（✖→△→○→◎）
   //   次の復習日：✖＝翌日、△＝3日後、○＝1週間後（最後に印を付けた日から）
-  // 試験日（EXAM）が決まっていれば：最後の印が試験日の EXAM_FROM 日前より前で、次の復習日が試験日の EXAM_TO 日前より後
-  //   （◎で次の復習日がないときも）の問題は、試験日の EXAM_FROM〜EXAM_TO 日前のどこか（問題ごとに散らす）に寄せる。
-  //   直前の EXAM_TO 日はテキストを回すので空けておく
+  // 試験日（次の試験＝EXAMS のうち初日が今日以降で一番早いものの初日）があれば：最後の印が試験日の EXAM_FROM 日前より前で、
+  //   次の復習日が試験日の EXAM_TO 日前より後（◎で次の復習日がないときも）の問題は、試験日の EXAM_FROM〜EXAM_TO 日前の
+  //   どこか（問題ごとに散らす）に寄せる。直前の EXAM_TO 日はテキストを回すので空けておく
   var SR_DAYS = { 1: 1, 2: 3, 3: 7 }, SR_MARK = { 1: "✕", 2: "△", 3: "○", 4: "◎" };
-  var EXAM = __EXAM__, EXAM_FROM = __EXAMFROM__, EXAM_TO = __EXAMTO__;
+  var EXAMS = __EXAMS__, EXAM_FROM = __EXAMFROM__, EXAM_TO = __EXAMTO__;
+  function nextExam() {           // 次の試験（初日が今日以降で一番早いもの）。なければ null
+    var t = today();
+    for (var i = 0; i < EXAMS.length; i++) if (EXAMS[i].d >= t) return EXAMS[i];
+    return null;
+  }
   function ladder(m, id) {
     var st = 0, last = "", n = 0;
     if (m) m.v.forEach(function (c, i) {
@@ -620,8 +629,8 @@ SR_JS = """  // ---- 復習の計算（web確認問題・入口ページで共�
       st = st === 0 ? (c === "o" ? 4 : 1) : (c === "x" ? 1 : Math.min(st + 1, 4));
       last = m.d[i] || today();
     });
-    var due = st >= 1 && st <= 3 ? addDays(last, SR_DAYS[st]) : null, exam = false;
-    if (EXAM && n && today() <= EXAM && last < addDays(EXAM, -EXAM_FROM) && (due === null || due > addDays(EXAM, -EXAM_TO))) {
+    var due = st >= 1 && st <= 3 ? addDays(last, SR_DAYS[st]) : null, exam = false, ex = nextExam(), EXAM = ex ? ex.d : "";
+    if (EXAM && n && last < addDays(EXAM, -EXAM_FROM) && (due === null || due > addDays(EXAM, -EXAM_TO))) {
       due = addDays(EXAM, -EXAM_FROM + parseInt(hid(id || ""), 16) % (EXAM_FROM - EXAM_TO + 1));
       exam = true;
     }
@@ -660,7 +669,7 @@ SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI
 
 
 def sr_js():
-    return (SR_JS.replace("__KEY__", SUPA_KEY).replace("__EXAM__", json.dumps(EXAM_DATE))
+    return (SR_JS.replace("__KEY__", SUPA_KEY).replace("__EXAMS__", json.dumps([{"name": n, "d": a, "e": b} for n, a, b in EXAMS], ensure_ascii=False))
             .replace("__EXAMFROM__", str(EXAM_PULL[0])).replace("__EXAMTO__", str(EXAM_PULL[1])))
 
 
@@ -1502,13 +1511,23 @@ __SRJS__
   document.getElementById("tClose").onclick = function () { tOpen(false); };
   document.getElementById("tDone").onclick = function () { tOpen(false); };
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !tEl.hidden) tOpen(false); });
-  // 試験日の案内（設定画面）。試験日は build.py の EXAM_DATE
+  // 試験日の案内（設定画面）。試験は build.py の EXAMS
   (function () {
-    var el = document.getElementById("examNote"), w = (EXAM_FROM / 7) + "〜" + (EXAM_TO / 7) + "週間前";
-    if (!EXAM) { el.textContent = "まだ決まっていません。決まると、試験日の" + w + "に、しばらく出ていない問題（◎も）をまとめて復習に出します。"; return; }
-    var p = EXAM.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]);
-    el.textContent = p[0] + "年" + (+p[1]) + "月" + (+p[2]) + "日（" + "日月火水木金土".charAt(d.getDay()) + "）。試験日の" + w +
-      "に、しばらく出ていない問題（◎も）をまとめて復習に出します。直前の" + (EXAM_TO / 7) + "週間はテキストを回すために空けておきます。";
+    var el = document.getElementById("examNote"), w = (EXAM_FROM / 7) + "〜" + (EXAM_TO / 7) + "週間前", W = "日月火水木金土";
+    function wd(s) { var p = s.split("-"); return W.charAt(new Date(+p[0], +p[1] - 1, +p[2]).getDay()); }
+    function md(s) { var p = s.split("-"); return (+p[1]) + "/" + (+p[2]); }
+    function when(e) {               // 2027年5月23日（日）／2027年8月20日（金）〜22日（日）
+      var a = e.d.split("-"), b = (e.e || e.d).split("-");
+      var s = a[0] + "年" + (+a[1]) + "月" + (+a[2]) + "日（" + wd(e.d) + "）";
+      if (e.e && e.e !== e.d) s += "〜" + (b[1] === a[1] ? "" : (+b[1]) + "月") + (+b[2]) + "日（" + wd(e.e) + "）";
+      return s;
+    }
+    if (!EXAMS.length) { el.textContent = "まだ決まっていません。決まると、試験日の" + w + "に、しばらく出ていない問題（◎も）をまとめて復習に出します。"; return; }
+    var ex = nextExam();
+    el.textContent = EXAMS.map(function (e) { return e.name + " " + when(e); }).join("・") + "。" + (ex
+      ? "次の" + ex.name + "の" + w + "（" + md(addDays(ex.d, -EXAM_FROM)) + "〜" + md(addDays(ex.d, -EXAM_TO)) +
+        "）に、しばらく出ていない問題（◎も）をまとめて復習に出します。直前の" + (EXAM_TO / 7) + "週間はテキストを回すために空けておきます。"
+      : "予定の試験はすべて終わりました。");
   })();
   document.querySelectorAll("a[data-fresh]").forEach(function (a) {
     a.addEventListener("click", function (e) {
