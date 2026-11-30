@@ -869,6 +869,7 @@
     if (hl[2] === "today") fm = "today";
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   }
+  if (!QIDS.length) document.getElementById("none").textContent = "まだ問題がありません";
   applyFilter();
   // ---- テスト：いまの絞り込み・回の問題を、ばらばらの順で1問ずつ ----
   // ×はいつでも記録する（✖に戻って明日の復習へ）。○は今日の復習の問題（復習日が来た問題）と未着手の問題だけ記録し、
@@ -967,7 +968,7 @@
   });
 </script>
 <script>
-  var APP_VERSION = "bca858f5ff7d";
+  var APP_VERSION = "61d43448b81d";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
