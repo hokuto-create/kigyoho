@@ -857,7 +857,8 @@ def sr_js():
 def load_web(sub):
     """問題データ（questions.csv など）を 編→章→節→問題 の木にする（回をまたいで同じ編・章・節はまとめる）。
     問題は {"lesson","no","page","q","a","adv","h","src"}（h＝ヒント（穴埋め）、src＝要点問題集の出典（問題集の問題番号）。なければ空）。
-    頁が空欄の問題は直前の問題の頁を使う。"""
+    頁が空欄の問題は直前の問題の頁を使う。鍵付きの問題集は頁を1問ずつ書くので、空欄は空欄のまま
+    （要点問題集で、テキストの頁が分からず問題集の解説をもとにした問題など）。"""
     root = []
     lessons = []
     h1 = h2 = h3 = None
@@ -886,7 +887,7 @@ def load_web(sub):
                 if not h3:
                     h3 = {"title": r["question"], "children": [], "qs": []}; par["children"].append(h3)
             elif t == "q":
-                page = (r["page"] or "").strip() or page
+                page = (r["page"] or "").strip() or ("" if sub.get("lock") else page)
                 (h3 or h2 or h1)["qs"].append({"lesson": lesson, "no": r["no"], "page": page, "q": r["question"],
                                          "a": r["answer"], "adv": (r.get("level") or "").strip() == "上",
                                          "h": (r.get("hint") or "").strip(), "src": (r.get("src") or "").strip()})
@@ -934,8 +935,14 @@ def web_nodes(nodes, sub, lv=1, parent=""):
             # ヒント（穴埋め）：問題の下の「ヒント」ボタンで開く（答えは開かない）。思い出せないときだけ見る
             hint = (f'<button type="button" class="hbtn" aria-expanded="false">ヒント</button>'
                     f'<div class="hint" hidden>{hint_html(q["h"])}</div>') if q["h"] else ""
-            # 要点問題集の出典（どの問題を解くための要点か）
-            src = "・".join(f"{a} {b}" for a, b in src_refs(q["src"]))
+            # 要点問題集の出典（どの問題を解くための要点か）。同じ問題集が続くところはまとめる（短答 56・57・58）
+            groups = []
+            for a, b in src_refs(q["src"]):
+                if groups and groups[-1][0] == a:
+                    groups[-1][1].append(b)
+                else:
+                    groups.append((a, [b]))
+            src = "　".join(f"{a} {'・'.join(bs)}" for a, bs in groups)
             src = f'<span class="src">{html.escape(src)}</span>' if src else ""
             qs.append(f'<details class="q" data-l="{html.escape(q["lesson"])}"><summary><div class="qm">'
                       f'<span class="ck" data-id="{html.escape(qid(sub, q))}"><i></i><i></i><i></i></span>'
