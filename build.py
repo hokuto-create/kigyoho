@@ -916,11 +916,11 @@ def web_qs(nodes):
     return out
 
 
-SRC_RE = re.compile(r"(確認|短答)\s*([0-9０-９][0-9０-９A-Za-z\-ー－‐]*)")
+SRC_RE = re.compile(r"(確認|短答|論文)\s*([0-9０-９][0-9０-９A-Za-z\-ー－‐]*)")
 
 
 def src_refs(src):
-    """要点問題集の出典（例: 「短答1-3、確認2-1」）を [("短答", "1-3"), ("確認", "2-1")] に"""
+    """要点問題集の出典（例: 「短答1-3、確認2-1、論文1」。論文＝論文問題集の問題番号。カバーの確かめには使わない）を [("短答", "1-3"), ("確認", "2-1")] に"""
     return [(a, unicodedata.normalize("NFKC", b).replace("ー", "-").replace("‐", "-")) for a, b in SRC_RE.findall(src)]
 
 
