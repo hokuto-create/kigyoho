@@ -192,6 +192,12 @@ td.q { font-weight: 700; line-height: 1.7; letter-spacing: .02em; }
 td.ans { background: #fbf6ef; border-left: .5mm solid #dea8a0; color: #b3332a; height: 13mm;
   font-size: 9pt; line-height: 1.75; letter-spacing: .01em; }
 td.ans b { color: #8e1f17; font-weight: 700; box-shadow: inset 0 -.42em 0 #f7e3b7; }
+/* 答えの中の図（テキストの図・表を表の形で描く。th＝見出しのセル、.x＝枠のない空き、.a＝矢印。色は不透明） */
+td.ans table.fig { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 1.2mm 0 1.4mm; }
+td.ans table.fig td, td.ans table.fig th { background: #fffdfa; border: .25mm solid #e2c2ba; box-shadow: none; padding: .8mm .9mm;
+  text-align: center; vertical-align: middle; font-size: 7.4pt; line-height: 1.45; font-weight: 400; letter-spacing: 0; color: #b3332a; }
+td.ans table.fig th { background: #f6e7e2; font-weight: 700; color: #8e1f17; }
+td.ans table.fig td.x, td.ans table.fig td.a { background: #fbf6ef; border: none; }
 /* ヒント（穴埋め。問題と答えの間の列。右を隠して解き、出てこないときだけ見る）：紺の字・薄い生成り・左に金の線。空欄は濃い金 */
 td.hint { background: #faf6ec; border-left: .5mm solid #d5ba86; color: #1d2943; font-size: 9pt; line-height: 1.75; letter-spacing: .01em; }
 /* 空欄は1本の金の下線にする（明朝の＿は切れて見えるので、字は地の色にして隠し、幅だけ使う。行末で割れない） */
@@ -1107,6 +1113,14 @@ __BASE__
   .atext { color: var(--red); font-size: 15px; line-height: 1.9; letter-spacing: .02em; background: var(--tint);
     border-radius: 10px; padding: 12px 12px 12px 13px; border-left: 3px solid rgba(179, 51, 42, .35); }
   .atext b { color: var(--red-d); background: linear-gradient(transparent 64%, rgba(240, 196, 92, .34) 64%); }
+  /* 答えの中の図（テキストの図・表を表の形で描く。th＝見出しのセル、.x＝枠のない空き、.a＝矢印） */
+  .atext table.fig { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 8px 0 6px; font-size: 13px; line-height: 1.5;
+    letter-spacing: 0; }
+  .atext table.fig td, .atext table.fig th { border: 1px solid #e6c7c0; background: #fffdfa; padding: 4px 4px; text-align: center;
+    vertical-align: middle; font-weight: 400; }
+  .atext table.fig th { background: #f7e8e3; font-weight: 700; color: var(--red-d); }
+  .atext table.fig td.x, .atext table.fig td.a { border: none; background: none; }
+  @media (max-width: 639px) { .atext table.fig { font-size: 12px; } .atext table.fig td, .atext table.fig th { padding: 3px 2px; } }
   /* ヒント（穴埋め）：問題の下の「ヒント」で開く（答えは開かない）。答え（赤）と分けて紺の字・金の線。空欄（＿＿）は濃い金 */
   .hbtn { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; font: inherit; font-family: var(--sans);
     font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--gold-d); background: var(--card);
@@ -1133,6 +1147,7 @@ __BASE__
     .ans { padding: 0 12px 14px; }
     .qt { font-size: 17px; }
     .atext { font-size: 16px; padding: 14px 18px; }
+    .atext table.fig { font-size: 14px; }
   }
   /* 要点問題集の出典（どの問題を解くための要点か） */
   .src { font-size: 12px; color: var(--mute); letter-spacing: .02em; }

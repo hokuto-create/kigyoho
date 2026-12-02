@@ -168,6 +168,14 @@
   .atext { color: var(--red); font-size: 15px; line-height: 1.9; letter-spacing: .02em; background: var(--tint);
     border-radius: 10px; padding: 12px 12px 12px 13px; border-left: 3px solid rgba(179, 51, 42, .35); }
   .atext b { color: var(--red-d); background: linear-gradient(transparent 64%, rgba(240, 196, 92, .34) 64%); }
+  /* 答えの中の図（テキストの図・表を表の形で描く。th＝見出しのセル、.x＝枠のない空き、.a＝矢印） */
+  .atext table.fig { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 8px 0 6px; font-size: 13px; line-height: 1.5;
+    letter-spacing: 0; }
+  .atext table.fig td, .atext table.fig th { border: 1px solid #e6c7c0; background: #fffdfa; padding: 4px 4px; text-align: center;
+    vertical-align: middle; font-weight: 400; }
+  .atext table.fig th { background: #f7e8e3; font-weight: 700; color: var(--red-d); }
+  .atext table.fig td.x, .atext table.fig td.a { border: none; background: none; }
+  @media (max-width: 639px) { .atext table.fig { font-size: 12px; } .atext table.fig td, .atext table.fig th { padding: 3px 2px; } }
   /* ヒント（穴埋め）：問題の下の「ヒント」で開く（答えは開かない）。答え（赤）と分けて紺の字・金の線。空欄（＿＿）は濃い金 */
   .hbtn { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; font: inherit; font-family: var(--sans);
     font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--gold-d); background: var(--card);
@@ -194,6 +202,7 @@
     .ans { padding: 0 12px 14px; }
     .qt { font-size: 17px; }
     .atext { font-size: 16px; padding: 14px 18px; }
+    .atext table.fig { font-size: 14px; }
   }
   /* 要点問題集の出典（どの問題を解くための要点か） */
   .src { font-size: 12px; color: var(--mute); letter-spacing: .02em; }
@@ -1028,7 +1037,7 @@
 })();
 </script>
 <script>
-  var APP_VERSION = "0556e8c90374";
+  var APP_VERSION = "e4964454cc09";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
