@@ -606,18 +606,18 @@ __SRJS__
     if (st) {
       st.querySelector(".stn").innerHTML = n0 ? "<b>" + n0 + "</b>問" : (td.solved ? "完了 ✓" : "なし");
       st.querySelector(".stw").textContent = td.wait ? "ほか " + td.wait + "問は明日以降" : "";
-      st.classList.toggle("go", n0 > 0);
-      st.setAttribute("data-f", n0 ? "today" : "");
+      st.classList.toggle("go", n0 > 0 || td.doneN > 0);   // 今日の分が済んでも、今日の復習の一覧を開ける
+      st.setAttribute("data-f", n0 || td.doneN ? "today" : "");
     }
-    return { n0: n0, days: days, wait: td.wait, solved: td.solved };
+    return { n0: n0, days: days, wait: td.wait, solved: td.solved, doneN: td.doneN };
   }
   // 科目の部分：問題集ごとの数を足して、タブの数・今日の復習・これから7日間を出す
   function showSection(sec) {
     var els = sec.hasAttribute("data-q") ? [sec] : Array.prototype.slice.call(sec.querySelectorAll(".setc[data-q]"));
-    var n0 = 0, wait = 0, solved = 0, days = [0, 0, 0, 0, 0, 0, 0], t = today(), W = "日月火水木金土";
+    var n0 = 0, wait = 0, solved = 0, doneN = 0, days = [0, 0, 0, 0, 0, 0, 0], t = today(), W = "日月火水木金土";
     els.forEach(function (el) {
       var r = setReview(el);
-      n0 += r.n0; wait += r.wait; solved += r.solved;
+      n0 += r.n0; wait += r.wait; solved += r.solved; doneN += r.doneN;
       r.days.forEach(function (n, k) { days[k] += n; });
     });
     // タブの数
@@ -628,8 +628,8 @@ __SRJS__
     a.querySelector(".rn").innerHTML = n0 ? "<b>" + n0 + "</b>問" : (solved ? "完了 ✓" : "なし");
     a.querySelector(".rw").textContent = wait ? "ほか " + wait + "問は明日以降" : "";
     if (a.tagName === "A") {
-      a.classList.toggle("go", n0 > 0);
-      a.setAttribute("data-f", n0 ? "today" : "");
+      a.classList.toggle("go", n0 > 0 || doneN > 0);
+      a.setAttribute("data-f", n0 || doneN ? "today" : "");
     }
     // これから7日間：今日の値と、一番多い日の値だけ数字で出す（各日の数は棒を押す・なぞると出る）
     var fc = sec.querySelector(".fc"), max = Math.max.apply(null, days), peak = days.indexOf(max);
@@ -819,12 +819,22 @@ SR_JS = """  // ---- 復習の計算（web確認問題・入口ページで共�
   // 今日の復習：復習日が今日以前の問題。1日の上限（cap。0＝なし）があれば、上限から今日すでに解いた数を引いた残りまでを、
   // 忘れていそうな順に選ぶ（残りは「復習待ち」で、次の日以降に回る）。並べ方はページ側でテキストの順のまま。
   //   覚えている確率は R＝0.9^(t/I)（t＝前回からの日数、I＝間隔）とみなせるので、t/I が大きいほど忘れていそう。同じならテキストの順
-  // list: [{ id, m }]（テキストの順）。戻り値 { pick: {id: true}, due: 期日が来た数, wait: 復習待ちの数, solved: 今日解いた数 }
+  // 今日すでに復習した問題（今日の印を除くと復習日が今日以前だった問題）は done に入れ、ページを開き直しても
+  // 「今日の復習」の一覧に残す（印を付けると次の復習日が先に延びるので、そのままだと一覧から消えてしまうため）
+  // list: [{ id, m }]（テキストの順）。戻り値 { pick: {id: true}, done: {id: true}, due: 期日が来た数, wait: 復習待ちの数,
+  //   solved: 今日解いた数, doneN: 今日復習した数 }
+  function beforeDay(m, t) {      // その日の印を除いた記録（その日に印を付ける前の状態）
+    return m ? { v: m.v.map(function (c, i) { return m.d[i] === t ? "" : c; }), d: m.d } : m;
+  }
   function pickToday(list, cap) {
-    var t = today(), due = [], solved = 0;
+    var t = today(), due = [], solved = 0, done = {}, doneN = 0;
     list.forEach(function (x, i) {
       var L = ladder(x.m, x.id);
-      if (solvedOn(x.m, t)) solved++;
+      if (solvedOn(x.m, t)) {
+        solved++;
+        var B = ladder(beforeDay(x.m, t), x.id);
+        if (B.due !== null && B.due <= t) { done[x.id] = true; doneN++; }
+      }
       if (L.due !== null && L.due <= t)
         due.push({ id: x.id, i: i, r: daysBetween(L.last, t) / Math.max(1, daysBetween(L.last, L.due)) });
     });
@@ -832,7 +842,7 @@ SR_JS = """  // ---- 復習の計算（web確認問題・入口ページで共�
     if (due.length > slots) take = due.slice().sort(function (a, b) { return b.r - a.r || a.i - b.i; }).slice(0, slots);
     var pick = {};
     take.forEach(function (x) { pick[x.id] = true; });
-    return { pick: pick, due: due.length, wait: due.length - take.length, solved: solved };
+    return { pick: pick, done: done, due: due.length, wait: due.length - take.length, solved: solved, doneN: doneN };
   }
 """
 
@@ -1583,7 +1593,7 @@ __SRJS__
     tb.classList.toggle("has", due > 0);
     tb.classList.toggle("done", !due && solved > 0);
     tb.setAttribute("aria-pressed", String(fm === "today"));
-    tb.disabled = !due && fm !== "today";        // 復習がない日は押しても空の一覧になるだけなので押せなくする
+    tb.disabled = !due && !TD.doneN && fm !== "today";   // 復習がない日（今日復習した問題もない日）は押しても空の一覧になるだけなので押せなくする
     document.getElementById("pgDue").innerHTML = due ? "<b>" + due + "</b>問 ›" : (solved ? "完了 ✓" : "なし");
     document.getElementById("pgWait").textContent = wait ? "ほか " + wait + "問は明日以降" : "";
     document.getElementById("pgSolved").textContent = solved;
@@ -1599,7 +1609,7 @@ __SRJS__
   }
   // 今日の復習に出す問題（1日の上限があれば、忘れていそうな順に上限まで。科目全体で選ぶ）
   var QIDS = Array.prototype.map.call(cks, function (ck) { return ck.dataset.id; });
-  var TD = { pick: {}, due: 0, wait: 0, solved: 0 };
+  var TD = { pick: {}, done: {}, due: 0, wait: 0, solved: 0, doneN: 0 };
   function capNow() { return +document.documentElement.dataset.cap || 0; }
   function paint() {
     TD = pickToday(QIDS.map(function (id) { return { id: id, m: marks[id] }; }), capNow());
@@ -1721,7 +1731,7 @@ __SRJS__
     if (fl && q.dataset.l !== fl) return false;
     if (fm === "all") return true;
     var m = marks[q.querySelector(".ck").dataset.id];
-    if (fm === "today") return !!TD.pick[q.querySelector(".ck").dataset.id];
+    if (fm === "today") { var tid = q.querySelector(".ck").dataset.id; return !!(TD.pick[tid] || TD.done[tid]); }   // 今日復習した問題も残す
     if (fm === "old") { var ld = lastDay(m); return ld !== "" && ld <= cutoff(per.value); }
     var nx = m ? m.v.filter(function (c) { return c === "x"; }).length : 0;
     return nx >= +fm.slice(1);
