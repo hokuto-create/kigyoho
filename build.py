@@ -1301,7 +1301,7 @@ __BASE__
     <div class="frow">
       <span class="lb">絞り込み</span>
       <span class="sel"><select id="fMode" aria-label="絞り込み">
-        <option value="all">すべて</option><option value="today">今日の復習</option>
+        <option value="all">すべて</option><option value="today">今日の復習</option><option value="todo">今日の復習（まだの問題）</option>
         <option value="x1">×1つ以上</option><option value="x2">×2つ以上</option><option value="x3">×3つ以上</option>
         <option value="old">最終復習が…</option>
       </select></span>
@@ -1592,8 +1592,8 @@ __SRJS__
     var tb = document.getElementById("pgToday");
     tb.classList.toggle("has", due > 0);
     tb.classList.toggle("done", !due && solved > 0);
-    tb.setAttribute("aria-pressed", String(fm === "today"));
-    tb.disabled = !due && !TD.doneN && fm !== "today";   // 復習がない日（今日復習した問題もない日）は押しても空の一覧になるだけなので押せなくする
+    tb.setAttribute("aria-pressed", String(fm === "today" || fm === "todo"));
+    tb.disabled = !due && !TD.doneN && fm !== "today" && fm !== "todo";   // 復習がない日（今日復習した問題もない日）は押しても空の一覧になるだけなので押せなくする
     document.getElementById("pgDue").innerHTML = due ? "<b>" + due + "</b>問 ›" : (solved ? "完了 ✓" : "なし");
     document.getElementById("pgWait").textContent = wait ? "ほか " + wait + "問は明日以降" : "";
     document.getElementById("pgSolved").textContent = solved;
@@ -1731,6 +1731,7 @@ __SRJS__
     if (fl && q.dataset.l !== fl) return false;
     if (fm === "all") return true;
     var m = marks[q.querySelector(".ck").dataset.id];
+    if (fm === "todo") return !!TD.pick[q.querySelector(".ck").dataset.id];   // 今日の復習のうち、まだ復習していない問題
     if (fm === "today") { var tid = q.querySelector(".ck").dataset.id; return !!(TD.pick[tid] || TD.done[tid]); }   // 今日復習した問題も残す
     if (fm === "old") { var ld = lastDay(m); return ld !== "" && ld <= cutoff(per.value); }
     var nx = m ? m.v.filter(function (c) { return c === "x"; }).length : 0;
@@ -1766,7 +1767,7 @@ __SRJS__
   per.onchange = function () { applyFilter(); };
   // 表紙の「今日の復習」：絞り込みを「今日の復習」にして一覧へ（もう一度押すと「すべて」に戻す）
   document.getElementById("pgToday").onclick = function () {
-    fm = fm === "today" ? "all" : "today";
+    fm = fm === "today" || fm === "todo" ? "all" : "today";
     applyFilter();
     if (fm === "today") document.getElementById("tools").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
   };
