@@ -1199,10 +1199,11 @@ __BASE__
   .ck i.o { color: var(--green); border-color: var(--green); background: #eef7f2; }
   .ck i.x::after { content: "×"; }
   .ck i.o::after { content: "○"; }
-  /* ○を付けた日（設定で表示・非表示） */
-  [data-sd=on] .ck i.o[data-d]::before { content: attr(data-d); position: absolute; top: 100%; left: 50%;
+  /* 印を付けた日（設定で表示・非表示） */
+  [data-sd=on] .ck i[data-d]::before { content: attr(data-d); position: absolute; top: 100%; left: 50%;
     transform: translateX(-50%); margin-top: 3px; font-size: 10px; font-weight: 400; line-height: 1;
     color: var(--green); white-space: nowrap; font-family: var(--sans); }
+  [data-sd=on] .ck i.x[data-d]::before { color: var(--red); }
   [data-sd=on] .ck.hasd { margin-bottom: 13px; }
   /* 印を付けたときの小さな動き（「視差効果を減らす」がオンなら動かさない） */
   @keyframes pop { 0% { transform: scale(.5); } 55% { transform: scale(1.22); } 100% { transform: scale(1); } }
@@ -1336,7 +1337,7 @@ __LOCK__
       <button data-f="s">標準</button><button data-f="a">上品な明朝</button><button data-f="c">手書き風</button><button data-f="d">クラシック明朝</button></div>
     <div class="sec" data-k="kigyoho-font-q" data-attr="qf"><div class="lb">問題の文字</div>
       <button data-f="s">標準</button><button data-f="a">上品な明朝</button><button data-f="c">手書き風</button><button data-f="d">クラシック明朝</button></div>
-    <div class="sec" data-k="kigyoho-show-date" data-attr="sd"><div class="lb">○を付けた日</div>
+    <div class="sec" data-k="kigyoho-show-date" data-attr="sd"><div class="lb">印を付けた日</div>
       <button data-f="on">表示する</button><button data-f="off">表示しない</button></div>
     <div class="sec" data-k="kigyoho-daily-cap" data-attr="cap"><div class="lb">1日の復習の上限（科目ごと）</div>
       <button data-f="0">なし</button><button data-f="30">30問</button><button data-f="50">50問</button><button data-f="80">80問</button><button data-f="100">100問</button>
@@ -1543,7 +1544,7 @@ __SRJS__
     var hasd = false;
     Array.prototype.forEach.call(ck.children, function (b, i) {
       b.className = (m && m.v[i]) || "";
-      var dd = b.className === "o" && m.d[i];
+      var dd = (b.className === "o" || b.className === "x") && m.d[i];
       if (dd) { var q = dd.split("-"); b.dataset.d = (+q[1]) + "/" + (+q[2]); hasd = true; }
       else delete b.dataset.d;
     });
