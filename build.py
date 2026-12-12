@@ -82,8 +82,9 @@ def csv_path(sub):
 
 
 def qid(sub, q):
-    """問題の ID（記録のキー）。ふつうは q:問題文。鍵付きの問題集は n:No（問題文を記録のキーに出さないため）"""
-    return "n:" + q["no"] if sub.get("lock") else "q:" + q["q"]
+    """問題の ID（記録のキー）。ふつうは q:問題文。鍵付きの問題集は n:ID（問題文を記録のキーに出さないため）。
+    ID は id 列、なければ No（要点問題集は No を上から順に振り直すので、記録のキーは id 列に持つ）"""
+    return "n:" + (q.get("id") or q["no"]) if sub.get("lock") else "q:" + q["q"]
 
 
 def qhtml(q):
@@ -872,7 +873,8 @@ def sr_js():
 # ---------- web確認問題（一問一答を1問ずつ、web で） ----------
 def load_web(sub):
     """問題データ（questions.csv など）を 編→章→節→問題 の木にする（回をまたいで同じ編・章・節はまとめる）。
-    問題は {"lesson","no","page","q","a","adv","h","src"}（h＝ヒント（穴埋め）、src＝要点問題集の出典（問題集の問題番号）。なければ空）。
+    問題は {"lesson","no","page","q","a","adv","h","src","id"}（h＝ヒント（穴埋め）、src＝要点問題集の出典（問題集の問題番号）、
+    id＝鍵付きの問題集の記録のキー（なければ No を使う）。なければ空）。
     頁が空欄の問題は直前の問題の頁を使う。鍵付きの問題集は頁を1問ずつ書くので、空欄は空欄のまま
     （要点問題集で、テキストの頁が分からず問題集の解説をもとにした問題など）。"""
     root = []
@@ -906,7 +908,8 @@ def load_web(sub):
                 page = (r["page"] or "").strip() or ("" if sub.get("lock") else page)
                 (h3 or h2 or h1)["qs"].append({"lesson": lesson, "no": r["no"], "page": page, "q": r["question"],
                                          "a": r["answer"], "adv": (r.get("level") or "").strip() == "上",
-                                         "h": (r.get("hint") or "").strip(), "src": (r.get("src") or "").strip()})
+                                         "h": (r.get("hint") or "").strip(), "src": (r.get("src") or "").strip(),
+                                         "id": (r.get("id") or "").strip()})
     return root, lessons
 
 
@@ -1956,7 +1959,16 @@ def build_locked(sub):
         nos = [q["no"] for q in qs]
         bad = sorted({x for x in nos if not x or nos.count(x) > 1})
         if bad:
-            raise SystemExit(f"エラー: {sub['csv']} の No が空か、重なっています（No は問題の ID なので、問題集の中で1つずつ）: {bad}")
+            raise SystemExit(f"エラー: {sub['csv']} の No が空か、重なっています（No は問題集の中で1つずつ）: {bad}")
+        ids = [qid(sub, q) for q in qs]
+        bad = sorted({x for x in ids if ids.count(x) > 1})
+        if bad:
+            raise SystemExit(f"エラー: {sub['csv']} の ID（id 列、なければ No）が重なっています（ID は記録のキーなので、問題集の中で1つずつ）: {bad}")
+        if sub.get("role") == "yoten":
+            off = next((i for i, x in enumerate(nos) if x != str(i + 1)), None)
+            if off is not None:
+                print(f"注意: {sub['name']} {set_name(sub)} の No が上から 1, 2, 3, … の順になっていません（{off + 1}問目が No.{nos[off]}）。"
+                      "要点問題集の No はページの上から順に振り直す（記録のキーは id 列なので、印は消えない）")
         if any(not q["lesson"] for q in qs):
             raise SystemExit(f"エラー: {sub['csv']} の先頭に lesson 行（例: lesson,,,第1回,）が必要です")
         counts = {l: 0 for l in les}
