@@ -227,14 +227,18 @@ def css_str(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def hint_html(h, firsts=None):
+def hint_html(h, answers=None):
     """ヒント（穴埋め）の HTML。空欄（＿＿）を span.bl で包み、1本の金の下線で描く（web確認問題と PDF で共通）。
-    firsts＝空欄ごとの1文字目（web確認問題の「1文字目」で空欄の左端に出す字。data-fc に入れる。PDF には入れない）"""
-    it = iter(firsts or [])
+    answers＝空欄ごとの答え（web確認問題だけ。PDF には入れない）。1文字目（「1文字目」で空欄の左端に出す字）を data-fc に、
+    答え（空欄をタップすると赤字で出す）を span.a に入れる（隠した＿＿は span.u）"""
+    it = iter(answers or [])
 
     def blank(m):
-        f = next(it, "")
-        return f'<span class="bl" data-fc="{html.escape(f)}">{m.group()}</span>' if f else f'<span class="bl">{m.group()}</span>'
+        a = next(it, "")
+        if not a:
+            return f'<span class="bl">{m.group()}</span>'
+        return (f'<span class="bl" data-fc="{html.escape(blank_first(a))}"><span class="u">{m.group()}</span>'
+                f'<span class="a">{html.escape(a)}</span></span>')
     return re.sub(r"＿+", blank, h)
 
 
@@ -336,12 +340,31 @@ def fc_align(T, spans, segs, relax):
     def score(s, e):
         return 2 if starts.get(s) == e else (1 if s in starts or e in ends else 0)
 
+    def open_ends(q):
+        """後ろに文字のない空欄（区切りの最後）が q から始まるときの、空欄の終わりの候補 → (終わり, 点数)。
+        太字の頭なら太字の終わり、太字の途中なら太字の終わり、太字でなければ読点・句点・行の前まで。
+        それだと後ろの区切りが当てはまらないときのために、1字だけの候補も出す（点数を下げる）"""
+        e = starts.get(q)
+        if e:
+            yield e, 2
+        else:
+            e = next((e for s, e in spans if s < q < e), None)
+            if e:
+                yield e, 1
+            else:
+                e = q + 1
+                while e < len(T) and T[e] not in "、。\n":
+                    e += 1
+                yield e, 0
+        if e != q + 1:
+            yield q + 1, -1
+
     def after(seg, k, q):
         """seg[k]（空欄）が q から始まるときの、区切りの残り → (終わり, 合わない字, 点数, 空欄)"""
         if k == len(seg) - 1:                                # 区切りの最後の空欄
             if q < len(T) and T[q] != "\n":
-                e = starts.get(q)
-                yield (e, 0, 2, ((q, e),)) if e else (q + 1, 0, 0, ((q, q + 1),))
+                for e, sc in open_ends(q):
+                    yield e, 0, sc, ((q, e),)
             return
         lit, last = seg[k + 1], k + 2 == len(seg)
         found = False
@@ -361,7 +384,7 @@ def fc_align(T, spans, segs, relax):
                 x, n = best
                 yield x + n, 1 + len(lit) - n, score(q, x), ((q, x),)
             else:
-                e = starts.get(q) or q + 1
+                e = next(open_ends(q))[0]
                 yield e, 1 + len(lit), 0, ((q, e),)
             return
         for x in occ(lit[0], q + 1, True):                  # 空欄と空欄の間の文が違う：頭と尻の字が合えばよい
@@ -438,22 +461,24 @@ def fc_align(T, spans, segs, relax):
     return best(0, 0)
 
 
-def hint_firsts(h, a):
-    """ヒント h の空欄ごとの1文字目（答え a の、その空欄に当たる字。かっこ・①などで始まるときは次の字まで）。
-    当てはめられないときは None"""
+def hint_blanks(h, a):
+    """ヒント h の空欄ごとの答え（答え a の、その空欄に当たる文字列）。当てはめられないときは None"""
     T, pos, raw, spans = fc_answer(a)
     segs = fc_segments(h)
     r = fc_align(T, spans, segs, False) or fc_align(T, spans, segs, True)
     if r is None or len(r[2]) != len(re.findall(r"＿+", h)):
         return None
-    out = []
-    for s, e in r[2]:
-        txt = re.sub(r"\s", "", raw[pos[s]:pos[e - 1] + 1])
-        j = 0
-        while j < len(txt) - 1 and txt[j] in FC_PRE:
-            j += 1
-        out.append(txt[:j + 1])
+    out = [re.sub(r"\s+", " ", raw[pos[s]:pos[e - 1] + 1]).strip() for s, e in r[2]]
     return out if all(out) else None
+
+
+def blank_first(t):
+    """空欄の答えの1文字目（かっこ・①などで始まるときは次の字まで）"""
+    t = re.sub(r"\s", "", t)
+    j = 0
+    while j < len(t) - 1 and t[j] in FC_PRE:
+        j += 1
+    return t[:j + 1]
 
 
 def render(sub, name, data, start=0):
@@ -1176,16 +1201,17 @@ def web_nodes(nodes, sub, lv=1, parent=""):
             adv = '<span class="adv">上級</span>' if q["adv"] else ""
             pg = f'<span class="pg">{html.escape(q["page"])}</span>' if q["page"] else ""
             # ヒント（穴埋め）：問題の下の「ヒント」ボタンで開く（答えは開かない）。思い出せないときだけ見る。
-            # その右の「1文字目」で、空欄の左端に答えの1文字目を出す（最初は出さない。ヒントが閉じていれば、いっしょに開く）
+            # 行の右端の「1文字目」で、空欄の左端に答えの1文字目を出す（最初は出さない。ヒントが閉じていれば、いっしょに開く）。
+            # 空欄をタップすると、その空欄の答えが赤字で出る（もう一度タップで隠す）
             hint = ""
             if q["h"]:
-                fc = hint_firsts(q["h"], q["a"])
-                if fc is None:
-                    print(f"注意: {sub['name']} {set_name(sub)} No.{q['no']} のヒントは、空欄の1文字目を出せません"
+                ans = hint_blanks(q["h"], q["a"])
+                if ans is None:
+                    print(f"注意: {sub['name']} {set_name(sub)} No.{q['no']} のヒントは、空欄の答え（1文字目・タップ）を出せません"
                           "（空欄のすぐ前後の文を、答えの文に揃えてください）")
-                fb = '<button type="button" class="fbtn" aria-pressed="false">1文字目</button>' if fc else ""
+                fb = '<button type="button" class="fbtn" aria-pressed="false">1文字目</button>' if ans else ""
                 hint = (f'<div class="hrow"><button type="button" class="hbtn" aria-expanded="false">ヒント</button>{fb}</div>'
-                        f'<div class="hint" hidden>{hint_html(q["h"], fc)}</div>')
+                        f'<div class="hint" hidden>{hint_html(q["h"], ans)}</div>')
             # 要点問題集の出典（どの問題を解くための要点か）。同じ問題集が続くところはまとめる（短答 56・57・58）
             groups = []
             for a, b in src_refs(q["src"]):
@@ -1373,7 +1399,7 @@ __BASE__
   .hbtn, .fbtn { display: inline-flex; align-items: center; gap: 7px; font: inherit; font-family: var(--sans);
     font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--gold-d); background: var(--card);
     border: 1px solid rgba(163, 125, 69, .55); border-radius: 999px; padding: 6px 14px 6px 13px; cursor: pointer; }
-  .fbtn { padding: 6px 14px; }
+  .fbtn { margin-left: auto; padding: 6px 14px; }   /* 「1文字目」は行の右端 */
   .hbtn::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
     transform: translateY(-2px) rotate(45deg); transition: transform .25s; }
   .hbtn.on, .fbtn.on { color: var(--cream); background: var(--gold-d); border-color: var(--gold-d); }
@@ -1389,7 +1415,16 @@ __BASE__
   .hint .bl[data-fc]::before { content: attr(data-fc); position: absolute; left: .14em; top: 0; color: var(--ink); font-weight: 700;
     opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
   .hint.fc .bl[data-fc]::before { opacity: 1; visibility: visible; }
-  @media (prefers-reduced-motion: reduce) { .hbtn::after, .hint .bl[data-fc]::before { transition: none; } }
+  /* 空欄をタップすると、その空欄の答え（.a）を赤字で出す（もう一度タップで隠す）。答えのキーワードと同じ濃い赤の太字。
+     隠しているときは、押しやすいように押せる範囲を少し広げる（::after） */
+  .hint .bl .a { display: none; }
+  .hint .bl[data-fc] { cursor: pointer; }
+  .hint .bl[data-fc]:not(.rv)::after { content: ""; position: absolute; left: -3px; right: -3px; top: -5px; bottom: -5px; }
+  .hint .bl.rv { display: inline; white-space: normal; color: var(--red-d); font-weight: 700; }
+  .hint .bl.rv .u, .hint .bl.rv::before { display: none; }
+  .hint .bl.rv .a { display: inline; animation: rvIn .25s ease-out; }
+  @keyframes rvIn { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .hbtn::after, .hint .bl[data-fc]::before { transition: none; } .hint .bl.rv .a { animation: none; } }
   @media (min-width: 640px) {
     .hint { font-size: 16px; padding: 14px 18px; }
     .lv1 > .hd { font-size: 19px; padding: 16px 20px; }
@@ -1715,6 +1750,7 @@ __LOCK__
     b.classList.toggle("on", opening);
     b.setAttribute("aria-expanded", String(opening));
     if (!opening) setFirst(b.parentNode, box, false);   // 閉じたら1文字目も消す（次に開いたときは出ていない状態から）
+    else hideBlanks(box);   // 開くときは、空欄の答えを隠した状態から（閉じるときに戻すと、閉じる途中で高さが変わるため）
     if (box._anim) { box._anim.cancel(); box._anim = null; box.style.overflow = ""; }   // 動いている途中なら、そこから逆へ
     if (reduceMotion || !box.animate) { box.hidden = !opening; return; }
     box.hidden = false;
@@ -1743,6 +1779,15 @@ __LOCK__
     setFirst(row, row.nextElementSibling, on);
     if (on && !hb.classList.contains("on")) slideHint(hb);
   }
+  // ヒントの空欄：タップすると、その空欄の答えを赤字で出す。もう一度タップで隠す（答えは開かない。テストの中でも同じ）。
+  // ヒントは答えの summary の中にあるので、summary より先（capture）で受けて、答えが開かないように止める
+  function hideBlanks(box) { box.querySelectorAll(".bl.rv").forEach(function (x) { x.classList.remove("rv"); }); }
+  document.addEventListener("click", function (e) {
+    var bl = e.target.closest ? e.target.closest(".hint .bl[data-fc]") : null;
+    if (!bl) return;
+    e.preventDefault(); e.stopPropagation();
+    bl.classList.toggle("rv");
+  }, true);
   document.querySelectorAll("#tree .hbtn").forEach(function (b) {
     b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); slideHint(b); });
   });
@@ -2096,6 +2141,7 @@ __SRJS__
     hx.hidden = true; hx.innerHTML = hn ? hn.innerHTML : "";
     document.getElementById("tFcBtn").hidden = !(hn && hn.querySelector(".bl[data-fc]"));
     setFirst(hb.parentNode, hx, false);                                       // 1文字目も出ていない状態から
+    hideBlanks(hx);                                                           // 空欄の答えも隠した状態から
     document.getElementById("tAns").hidden = true;
     document.getElementById("tShow").hidden = false;
     tView("card");
