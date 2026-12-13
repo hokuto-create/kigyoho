@@ -227,9 +227,233 @@ def css_str(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def hint_html(h):
-    """ヒント（穴埋め）の HTML。空欄（＿＿）を span.bl で包み、1本の金の下線で描く（web確認問題と PDF で共通）"""
-    return re.sub(r"＿+", lambda m: f'<span class="bl">{m.group()}</span>', h)
+def hint_html(h, firsts=None):
+    """ヒント（穴埋め）の HTML。空欄（＿＿）を span.bl で包み、1本の金の下線で描く（web確認問題と PDF で共通）。
+    firsts＝空欄ごとの1文字目（web確認問題の「1文字目」で空欄の左端に出す字。data-fc に入れる。PDF には入れない）"""
+    it = iter(firsts or [])
+
+    def blank(m):
+        f = next(it, "")
+        return f'<span class="bl" data-fc="{html.escape(f)}">{m.group()}</span>' if f else f'<span class="bl">{m.group()}</span>'
+    return re.sub(r"＿+", blank, h)
+
+
+# ---------- ヒントの空欄の1文字目（web確認問題の「1文字目」） ----------
+# 空欄（＿＿）が答えのどこに当たるかを、ヒントの文と答えの文を照らし合わせて求める（CSV には書かない）。
+# ヒントは答えの太字を ＿＿ にして、太字のない文を省いたもの（文の途中を省くところは …）なので、
+# 「。」の後・改行・… では答えを飛ばしてよいことにして、空欄の前後の文が答えのとおりに並ぶ当てはめを探す。
+# 当てはめ方が何通りもあるときは、空欄がちょうど太字に重なるものを採る。
+# ヒントの文を言い換えた・省いた（ほかの空欄の答えが見えないように「これ」にした、など）ときは、
+# 空欄のすぐ前後の字が合うところで当てはめる（ゆるい当てはめ。合わない字がいちばん少ないものを採る）
+FC_PRE = set("「『（(【〔［[〈《<＜“‘\"'①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳⑴⑵⑶⑷⑸⑹⑺⑻⑼⑽ⒶⒷⒸⒹⒺ")  # 1文字目では、次の字まで出す
+FC_SEP = {"br", "td", "th", "tr", "table", "p", "div", "li", "ul", "ol"}  # 答えの中で、改行と同じに扱うタグ
+
+
+def fc_char(ch):
+    """照らし合わせ用に1字ずつそろえる（空白は捨てる。全角・半角、読点の「，」「,」は同じに。字数は変えない）"""
+    if ch == "\n":
+        return ch
+    if ch.isspace():
+        return ""
+    n = unicodedata.normalize("NFKC", ch)
+    n = n if len(n) == 1 else ch
+    return "、" if n in ",，" else n
+
+
+def fc_answer(a):
+    """答えの HTML → (そろえた文字列, その字の元の位置, 元の文字列, 太字の範囲のリスト)"""
+    raw, bold, depth = [], [], 0
+    for m in re.finditer(r"<(/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>|[^<]+|<", a):
+        if m.group(2):
+            t = m.group(2).lower()
+            if t == "b":
+                depth = max(0, depth + (-1 if m.group(1) else 1))
+            elif t in FC_SEP:
+                raw.append("\n"); bold.append(False)
+            continue
+        for ch in html.unescape(m.group()):
+            raw.append(ch); bold.append(depth > 0)
+    norm, pos, bl = [], [], []
+    for i, ch in enumerate(raw):
+        n = fc_char(ch)
+        if n:
+            norm.append(n); pos.append(i); bl.append(bold[i])
+    spans, s = [], None
+    for i, b in enumerate(bl + [False]):
+        if b and s is None:
+            s = i
+        elif not b and s is not None:
+            spans.append((s, i)); s = None
+    return "".join(norm), pos, "".join(raw), spans
+
+
+def fc_segments(h):
+    """ヒント → すき間なく当てはめる区切りのリスト。区切りは文字（str）と空欄（None）が交互に並ぶ。
+    区切りと区切りの間（改行・「。」の後・…）では、答えを飛ばしてよい"""
+    h = re.sub(r"<br\s*/?>", "\n", h, flags=re.I)
+    segs, cur = [], []
+    for part in re.split(r"(＿+|…+|\n)", h):
+        if not part:
+            continue
+        if part[0] == "＿":
+            cur.append(None)
+        elif part[0] in "…\n":
+            segs.append(cur); cur = []
+        else:
+            for k, piece in enumerate(re.split(r"(?<=。)", html.unescape(part))):
+                lit = "".join(fc_char(c) for c in piece)
+                if k and cur:
+                    segs.append(cur); cur = []
+                if lit:
+                    if cur and isinstance(cur[-1], str):
+                        cur[-1] += lit
+                    else:
+                        cur.append(lit)
+    segs.append(cur)
+    return [s for s in segs if s]
+
+
+def fc_align(T, spans, segs, relax):
+    """区切りを答え T に前から順に当てはめる → (合わない字の数, 太字に重なった点数, 空欄の範囲のタプル)。だめなら None。
+    relax＝ゆるい当てはめ（空欄の前後の文が答えと違ってもよい。合わない字を数える）"""
+    starts = {s: e for s, e in spans}
+    ends = {e: s for s, e in spans}
+
+    def occ(lit, i, line=False):
+        """lit の出る位置（i から後。line＝その行の中だけ）"""
+        stop = T.find("\n", i) if line else -1
+        j = T.find(lit, i)
+        while j != -1 and (stop == -1 or j + len(lit) <= stop):
+            yield j
+            j = T.find(lit, j + 1)
+
+    def lcp(lit, x):
+        n = 0
+        while n < len(lit) and x + n < len(T) and T[x + n] == lit[n]:
+            n += 1
+        return n
+
+    def score(s, e):
+        return 2 if starts.get(s) == e else (1 if s in starts or e in ends else 0)
+
+    def after(seg, k, q):
+        """seg[k]（空欄）が q から始まるときの、区切りの残り → (終わり, 合わない字, 点数, 空欄)"""
+        if k == len(seg) - 1:                                # 区切りの最後の空欄
+            if q < len(T) and T[q] != "\n":
+                e = starts.get(q)
+                yield (e, 0, 2, ((q, e),)) if e else (q + 1, 0, 0, ((q, q + 1),))
+            return
+        lit, last = seg[k + 1], k + 2 == len(seg)
+        found = False
+        for x in occ(lit, q + 1, True):                     # 空欄の後ろの文が、そのまま答えに出る
+            found = True
+            for end, c2, s2, bl in (((x + len(lit), 0, 0, ()),) if last else after(seg, k + 2, x + len(lit))):
+                yield end, c2, score(q, x) + s2, ((q, x),) + bl
+        if not relax or found:
+            return
+        if last:                                             # 区切りの終わりの文が違う：頭の字が合えばよい
+            best = None
+            for x in occ(lit[0], q + 1, True):
+                n = lcp(lit, x)
+                if best is None or n > best[1]:
+                    best = (x, n)
+            if best:
+                x, n = best
+                yield x + n, 1 + len(lit) - n, score(q, x), ((q, x),)
+            else:
+                e = starts.get(q) or q + 1
+                yield e, 1 + len(lit), 0, ((q, e),)
+            return
+        for x in occ(lit[0], q + 1, True):                  # 空欄と空欄の間の文が違う：頭と尻の字が合えばよい
+            a = lcp(lit, x)
+            for b in range(len(lit) - a, 0, -1):
+                ys = list(occ(lit[-b:], x + a, True))
+                if ys:
+                    for y in ys:
+                        for end, c2, s2, bl in after(seg, k + 2, y + b):
+                            yield end, 1 + len(lit) - a - b + c2, score(q, x) + s2, ((q, x),) + bl
+                    break
+
+    def lead(seg, p):
+        """区切りが空欄で始まる（前に文字がない）：後ろの文の前で終わる太字を、その空欄にする"""
+        if len(seg) == 1:
+            for s, e in spans:
+                if s >= p:
+                    yield e, 0, 2, ((s, e),)
+            return
+        lit, last = seg[1], len(seg) == 2
+        cands = [(x, len(lit), 0) for x in occ(lit, p + 1)]
+        if relax and not cands and last:
+            cands = [(x, lcp(lit, x), 1) for x in occ(lit[0], p + 1)]
+        for x, n, c in cands:
+            if x in ends and ends[x] >= p:
+                s, sc = ends[x], 2
+            else:
+                inb = [s for s, e in spans if s < x <= e and s >= p]
+                if inb:
+                    s, sc = inb[0], 1
+                else:                                        # 太字でない：文・読点・行の区切りの後から
+                    s, sc = x - 1, 0
+                    while s > p and T[s - 1] not in "。\n、":
+                        s -= 1
+            if s >= x or "\n" in T[s:x]:
+                continue
+            c = c + (len(lit) - n if c else 0)
+            for end, c2, s2, bl in (((x + n, 0, 0, ()),) if last else after(seg, 2, x + n)):
+                yield end, c + c2, sc + s2, ((s, x),) + bl
+
+    def place(seg, p):
+        """区切りを、答えの p から後のどこかに当てはめる"""
+        if seg[0] is None:
+            yield from lead(seg, p)
+            return
+        lit = seg[0]
+        xs = [(x, 0, 0) for x in occ(lit, p)]
+        if relax and not xs:                                 # 区切りの頭の文が違う：空欄の前の尻が合えばよい
+            for i in range(1, len(lit)):
+                xs = [(x, i, 1 + i) for x in occ(lit[i:], p)]
+                if xs:
+                    break
+        for x, i, c in xs:
+            q = x + len(lit) - i
+            if len(seg) == 1:
+                yield q, c, 0, ()
+            else:
+                for end, c2, s2, bl in after(seg, 1, q):
+                    yield end, c + c2, s2, bl
+
+    @functools.lru_cache(maxsize=None)
+    def best(si, p):
+        if si == len(segs):
+            return 0, 0, ()
+        res = None
+        for end, c, sc, bl in place(segs[si], p):
+            rest = best(si + 1, end)
+            if rest is not None:
+                cand = (c + rest[0], sc + rest[1], bl + rest[2])
+                if res is None or (cand[0], -cand[1]) < (res[0], -res[1]):   # 合わない字が少なく、太字に重なるもの
+                    res = cand
+        return res
+
+    return best(0, 0)
+
+
+def hint_firsts(h, a):
+    """ヒント h の空欄ごとの1文字目（答え a の、その空欄に当たる字。かっこ・①などで始まるときは次の字まで）。
+    当てはめられないときは None"""
+    T, pos, raw, spans = fc_answer(a)
+    segs = fc_segments(h)
+    r = fc_align(T, spans, segs, False) or fc_align(T, spans, segs, True)
+    if r is None or len(r[2]) != len(re.findall(r"＿+", h)):
+        return None
+    out = []
+    for s, e in r[2]:
+        txt = re.sub(r"\s", "", raw[pos[s]:pos[e - 1] + 1])
+        j = 0
+        while j < len(txt) - 1 and txt[j] in FC_PRE:
+            j += 1
+        out.append(txt[:j + 1])
+    return out if all(out) else None
 
 
 def render(sub, name, data, start=0):
@@ -951,9 +1175,17 @@ def web_nodes(nodes, sub, lv=1, parent=""):
         for q in n["qs"]:
             adv = '<span class="adv">上級</span>' if q["adv"] else ""
             pg = f'<span class="pg">{html.escape(q["page"])}</span>' if q["page"] else ""
-            # ヒント（穴埋め）：問題の下の「ヒント」ボタンで開く（答えは開かない）。思い出せないときだけ見る
-            hint = (f'<button type="button" class="hbtn" aria-expanded="false">ヒント</button>'
-                    f'<div class="hint" hidden>{hint_html(q["h"])}</div>') if q["h"] else ""
+            # ヒント（穴埋め）：問題の下の「ヒント」ボタンで開く（答えは開かない）。思い出せないときだけ見る。
+            # その右の「1文字目」で、空欄の左端に答えの1文字目を出す（最初は出さない。ヒントが閉じていれば、いっしょに開く）
+            hint = ""
+            if q["h"]:
+                fc = hint_firsts(q["h"], q["a"])
+                if fc is None:
+                    print(f"注意: {sub['name']} {set_name(sub)} No.{q['no']} のヒントは、空欄の1文字目を出せません"
+                          "（空欄のすぐ前後の文を、答えの文に揃えてください）")
+                fb = '<button type="button" class="fbtn" aria-pressed="false">1文字目</button>' if fc else ""
+                hint = (f'<div class="hrow"><button type="button" class="hbtn" aria-expanded="false">ヒント</button>{fb}</div>'
+                        f'<div class="hint" hidden>{hint_html(q["h"], fc)}</div>')
             # 要点問題集の出典（どの問題を解くための要点か）。同じ問題集が続くところはまとめる（短答 56・57・58）
             groups = []
             for a, b in src_refs(q["src"]):
@@ -1135,21 +1367,29 @@ __BASE__
   .atext table.fig td.x, .atext table.fig td.a { border: none; background: none; }
   @media (max-width: 639px) { .atext table.fig { font-size: 12px; } .atext table.fig td, .atext table.fig th { padding: 3px 2px; } }
   /* ヒント（穴埋め）：問題の下の「ヒント」で開く（答えは開かない）。答え（赤）と分けて紺の字・金の線。空欄（＿＿）は濃い金 */
-  .hbtn { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; font: inherit; font-family: var(--sans);
+  /* 「ヒント」とその右の「1文字目」（空欄の左端に答えの1文字目を出す。押している間は金の地） */
+  .hrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .hrow[hidden] { display: none; }
+  .hbtn, .fbtn { display: inline-flex; align-items: center; gap: 7px; font: inherit; font-family: var(--sans);
     font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--gold-d); background: var(--card);
     border: 1px solid rgba(163, 125, 69, .55); border-radius: 999px; padding: 6px 14px 6px 13px; cursor: pointer; }
+  .fbtn { padding: 6px 14px; }
   .hbtn::after { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
     transform: translateY(-2px) rotate(45deg); transition: transform .25s; }
-  .hbtn.on { color: var(--cream); background: var(--gold-d); border-color: var(--gold-d); }
+  .hbtn.on, .fbtn.on { color: var(--cream); background: var(--gold-d); border-color: var(--gold-d); }
   .hbtn.on::after { transform: translateY(1px) rotate(-135deg); }
-  .hbtn[hidden] { display: none; }
+  .hbtn[hidden], .fbtn[hidden] { display: none; }
   .hint { box-sizing: border-box; margin-top: 10px; color: var(--ink); font-size: 15px; line-height: 1.9; letter-spacing: .02em;
     background: #faf6ec; border-radius: 10px; padding: 12px 12px 12px 13px; border-left: 3px solid rgba(163, 125, 69, .55); }
   .hint[hidden] { display: none; }
   /* 空欄は1本の金の下線にする（明朝の＿は切れて見えるので、字は隠して幅だけ使う。行末で割れない） */
-  .hint .bl { display: inline-block; margin: 0 .1em; padding: 0 .14em; line-height: 1.2; color: transparent;
+  .hint .bl { position: relative; display: inline-block; margin: 0 .1em; padding: 0 .14em; line-height: 1.2; color: transparent;
     border-bottom: 1.5px solid var(--gold-d); white-space: nowrap; }
-  @media (prefers-reduced-motion: reduce) { .hbtn::after { transition: none; } }
+  /* 1文字目：空欄の左端（隠した＿の1字目の場所）に、答えの1文字目（data-fc）を紺の太字で重ねる。.hint に fc が付いたときだけ */
+  .hint .bl[data-fc]::before { content: attr(data-fc); position: absolute; left: .14em; top: 0; color: var(--ink); font-weight: 700;
+    opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+  .hint.fc .bl[data-fc]::before { opacity: 1; visibility: visible; }
+  @media (prefers-reduced-motion: reduce) { .hbtn::after, .hint .bl[data-fc]::before { transition: none; } }
   @media (min-width: 640px) {
     .hint { font-size: 16px; padding: 14px 18px; }
     .lv1 > .hd { font-size: 19px; padding: 16px 20px; }
@@ -1263,7 +1503,7 @@ __BASE__
   .tles { margin-left: auto; font-size: 12px; color: var(--mute); }
   #tCard .qt { font-size: 17px; margin: 10px 0 16px; }
   #tCard .atext { margin-top: 2px; }
-  #tCard .hbtn { margin: 0 0 10px; }
+  #tCard .hrow { margin: 0 0 10px; }
   #tCard .hint { margin: 0 0 12px; }
   .tbig { display: block; width: 100%; min-height: 48px; margin-top: 6px; font: inherit; font-size: 15px; font-weight: 700;
     letter-spacing: .06em; color: var(--cream); background: var(--navy); border: 0; border-radius: 12px; cursor: pointer; }
@@ -1362,7 +1602,8 @@ __LOCK__
     <div id="tCard" hidden>
       <div class="qm tmeta"><span class="no" id="tNo"></span><span class="pg" id="tPg"></span><span class="adv" id="tAdv" hidden>上級</span><span class="tles" id="tLes"></span></div>
       <div class="qt" id="tQ"></div>
-      <button type="button" class="hbtn" id="tHintBtn" aria-expanded="false" hidden>ヒント</button>
+      <div class="hrow" id="tHRow" hidden><button type="button" class="hbtn" id="tHintBtn" aria-expanded="false">ヒント</button><button
+        type="button" class="fbtn" id="tFcBtn" aria-pressed="false" hidden>1文字目</button></div>
       <div class="hint" id="tHint" hidden></div>
       <button class="tbig" id="tShow">答えを見る</button>
       <div id="tAns" hidden>
@@ -1470,9 +1711,10 @@ __LOCK__
   });
   // ヒント（穴埋め）：「ヒント」でヌルッと開閉する（答えは開かない）。開いたヒントの文をタップすると、ふつうどおり答えが開く
   function slideHint(b) {
-    var box = b.nextElementSibling, opening = !b.classList.contains("on");
+    var box = b.parentNode.nextElementSibling, opening = !b.classList.contains("on");
     b.classList.toggle("on", opening);
     b.setAttribute("aria-expanded", String(opening));
+    if (!opening) setFirst(b.parentNode, box, false);   // 閉じたら1文字目も消す（次に開いたときは出ていない状態から）
     if (box._anim) { box._anim.cancel(); box._anim = null; box.style.overflow = ""; }   // 動いている途中なら、そこから逆へ
     if (reduceMotion || !box.animate) { box.hidden = !opening; return; }
     box.hidden = false;
@@ -1490,8 +1732,22 @@ __LOCK__
       if (!opening) box.hidden = true;
     };
   }
+  // 1文字目：ヒントの空欄の左端に、答えの1文字目を出す・消す（最初は出さない）。ヒントが閉じていれば、いっしょに開く
+  function setFirst(row, box, on) {
+    var fb = row.querySelector(".fbtn");
+    if (fb) { fb.classList.toggle("on", on); fb.setAttribute("aria-pressed", String(on)); }
+    box.classList.toggle("fc", on);
+  }
+  function firstChar(fb) {
+    var row = fb.parentNode, hb = row.querySelector(".hbtn"), on = !fb.classList.contains("on");
+    setFirst(row, row.nextElementSibling, on);
+    if (on && !hb.classList.contains("on")) slideHint(hb);
+  }
   document.querySelectorAll("#tree .hbtn").forEach(function (b) {
     b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); slideHint(b); });
+  });
+  document.querySelectorAll("#tree .fbtn").forEach(function (b) {
+    b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); firstChar(b); });
   });
   var KEY = "__LS__-web-open";
   function save() {
@@ -1835,13 +2091,17 @@ __SRJS__
     document.getElementById("tA").innerHTML = q.querySelector(".atext").innerHTML;
     var hn = q.querySelector(".hint"), hb = document.getElementById("tHintBtn"), hx = document.getElementById("tHint");
     if (hx._anim) { hx._anim.cancel(); hx._anim = null; hx.style.overflow = ""; }
-    hb.hidden = !hn; hb.classList.remove("on"); hb.setAttribute("aria-expanded", "false");   // ヒントは閉じた状態から
+    document.getElementById("tHRow").hidden = !hn;
+    hb.classList.remove("on"); hb.setAttribute("aria-expanded", "false");   // ヒントは閉じた状態から
     hx.hidden = true; hx.innerHTML = hn ? hn.innerHTML : "";
+    document.getElementById("tFcBtn").hidden = !(hn && hn.querySelector(".bl[data-fc]"));
+    setFirst(hb.parentNode, hx, false);                                       // 1文字目も出ていない状態から
     document.getElementById("tAns").hidden = true;
     document.getElementById("tShow").hidden = false;
     tView("card");
   }
   document.getElementById("tHintBtn").onclick = function () { slideHint(this); };
+  document.getElementById("tFcBtn").onclick = function () { firstChar(this); };
   document.getElementById("tShow").onclick = function () {
     document.getElementById("tAns").hidden = false;
     this.hidden = true;
