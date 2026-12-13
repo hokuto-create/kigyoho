@@ -193,22 +193,16 @@
     background: #faf6ec; border-radius: 10px; padding: 12px 12px 12px 13px; border-left: 3px solid rgba(163, 125, 69, .55); }
   .hint[hidden] { display: none; }
   /* 空欄は1本の金の下線にする（明朝の＿は切れて見えるので、字は隠して幅だけ使う。行末で割れない） */
-  .hint .bl { position: relative; display: inline-block; margin: 0 .1em; padding: 0 .14em; line-height: 1.2; color: transparent;
+  .hint .bl { display: inline-block; margin: 0 .1em; padding: 0 .14em; line-height: 1.2; color: transparent;
     border-bottom: 1.5px solid var(--gold-d); white-space: nowrap; }
-  /* 1文字目：空欄の左端（隠した＿の1字目の場所）に、答えの1文字目（data-fc）を紺の太字で重ねる。.hint に fc が付いたときだけ */
-  .hint .bl[data-fc]::before { content: attr(data-fc); position: absolute; left: .14em; top: 0; color: var(--ink); font-weight: 700;
-    opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
-  .hint.fc .bl[data-fc]::before { opacity: 1; visibility: visible; }
-  /* 空欄をタップすると、その空欄の答え（.a）を赤字で出す（もう一度タップで隠す）。答えのキーワードと同じ濃い赤の太字。
-     隠しているときは、押しやすいように押せる範囲を少し広げる（::after） */
-  .hint .bl .a { display: none; }
-  .hint .bl[data-fc] { cursor: pointer; }
-  .hint .bl[data-fc]:not(.rv)::after { content: ""; position: absolute; left: -3px; right: -3px; top: -5px; bottom: -5px; }
-  .hint .bl.rv { display: inline; white-space: normal; color: var(--red-d); font-weight: 700; }
-  .hint .bl.rv .u, .hint .bl.rv::before { display: none; }
-  .hint .bl.rv .a { display: inline; animation: rvIn .25s ease-out; }
-  @keyframes rvIn { from { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .hbtn::after, .hint .bl[data-fc]::before { transition: none; } .hint .bl.rv .a { animation: none; } }
+  /* 答えのある空欄（.ba）：＿＿ の代わりに答えの字を見えない色で入れて、空欄の長さを答えの長さに揃える。
+     1文字目を出しても（.fc）答えを出しても（.rv）色が変わるだけで、大きさは変わらない。長い空欄はふつうの文と同じように折り返す。
+     字の太さは、答えを出したときの太字のまま。押しやすいように押せる範囲を上に少し広げる（padding-top は行の高さを変えない） */
+  .hint .bl.ba { display: inline; white-space: normal; font-weight: 700; padding-top: .3em; cursor: pointer; transition: color .25s; }
+  .hint .bl.ba .f { transition: color .25s; }
+  .hint.fc .bl.ba .f { color: var(--ink); }                       /* 1文字目：空欄の頭の字だけ紺の太字で見せる */
+  .hint .bl.ba.rv, .hint .bl.ba.rv .f { color: var(--red-d); }   /* タップ：その空欄の答えを濃い赤の太字で見せる */
+  @media (prefers-reduced-motion: reduce) { .hbtn::after, .hint .bl.ba, .hint .bl.ba .f { transition: none; } }
   @media (min-width: 640px) {
     .hint { font-size: 16px; padding: 14px 18px; }
     .lv1 > .hd { font-size: 19px; padding: 16px 20px; }
@@ -534,8 +528,7 @@
     var box = b.parentNode.nextElementSibling, opening = !b.classList.contains("on");
     b.classList.toggle("on", opening);
     b.setAttribute("aria-expanded", String(opening));
-    if (!opening) setFirst(b.parentNode, box, false);   // 閉じたら1文字目も消す（次に開いたときは出ていない状態から）
-    else hideBlanks(box);   // 開くときは、空欄の答えを隠した状態から（閉じるときに戻すと、閉じる途中で高さが変わるため）
+    if (!opening) { setFirst(b.parentNode, box, false); hideBlanks(box); }   // 閉じたら1文字目も空欄の答えも消す（次は出ていない状態から）
     if (box._anim) { box._anim.cancel(); box._anim = null; box.style.overflow = ""; }   // 動いている途中なら、そこから逆へ
     if (reduceMotion || !box.animate) { box.hidden = !opening; return; }
     box.hidden = false;
@@ -568,7 +561,7 @@
   // ヒントは答えの summary の中にあるので、summary より先（capture）で受けて、答えが開かないように止める
   function hideBlanks(box) { box.querySelectorAll(".bl.rv").forEach(function (x) { x.classList.remove("rv"); }); }
   document.addEventListener("click", function (e) {
-    var bl = e.target.closest ? e.target.closest(".hint .bl[data-fc]") : null;
+    var bl = e.target.closest ? e.target.closest(".hint .bl.ba") : null;
     if (!bl) return;
     e.preventDefault(); e.stopPropagation();
     bl.classList.toggle("rv");
@@ -1038,7 +1031,7 @@
     document.getElementById("tHRow").hidden = !hn;
     hb.classList.remove("on"); hb.setAttribute("aria-expanded", "false");   // ヒントは閉じた状態から
     hx.hidden = true; hx.innerHTML = hn ? hn.innerHTML : "";
-    document.getElementById("tFcBtn").hidden = !(hn && hn.querySelector(".bl[data-fc]"));
+    document.getElementById("tFcBtn").hidden = !(hn && hn.querySelector(".bl.ba"));
     setFirst(hb.parentNode, hx, false);                                       // 1文字目も出ていない状態から
     hideBlanks(hx);                                                           // 空欄の答えも隠した状態から
     document.getElementById("tAns").hidden = true;
@@ -1098,7 +1091,7 @@
 })();
 </script>
 <script>
-  var APP_VERSION = "1adb59cb5067";
+  var APP_VERSION = "4561c357ca48";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
