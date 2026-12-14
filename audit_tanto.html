@@ -631,7 +631,7 @@
     if (!Array.isArray(x.d)) x.d = x.v.map(function (c) { return c && x.t ? dayOf(new Date(x.t)) : ""; });
     return x;
   }
-  var RENAMES = {"q:議決権を有しない株主の例を3つ": "q:議決権を有しない株式の例を3つ"};      // 問題文を直した問題：古い ID の記録を新しい ID にも引き継ぐ（build.py の RENAMES）
+  var RENAMES = {"q:議決権を有しない株主の例を3つ": ["q:議決権を有しない株式の例を3つ"], "q:材料副費の処理方法": ["q:材料副費のうち購入原価に算入するものは？", "q:購入原価に算入しない材料副費の処理方法は？"]};      // 問題文を直した問題：古い ID の記録を新しい ID（1問を分けたときは分けた問題のどれにも）に引き継ぐ（build.py の RENAMES）
   function merge(a, b) {          // 問題ごとに t の新しい方を採る（同じ時刻なら a）
     var out = {};
     [a, b].forEach(function (s) {
@@ -639,8 +639,9 @@
         var x = norm(s[k]);
         if (!x) return;
         if (!out[k] || (x.t || 0) > (out[k].t || 0)) out[k] = x;
-        var n = RENAMES[k];       // 古い ID の記録は残したまま、新しい ID にも写す（新しい方が新しければそちら）
-        if (n && (!out[n] || (x.t || 0) > (out[n].t || 0))) out[n] = JSON.parse(JSON.stringify(x));
+        (RENAMES[k] || []).forEach(function (n) {   // 古い ID の記録は残したまま、新しい ID にも写す（新しい方が新しければそちら）
+          if (!out[n] || (x.t || 0) > (out[n].t || 0)) out[n] = JSON.parse(JSON.stringify(x));
+        });
       });
     });
     return out;
@@ -1097,7 +1098,7 @@
 })();
 </script>
 <script>
-  var APP_VERSION = "22aa19f0c19a";
+  var APP_VERSION = "71f4e1d6855f";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
