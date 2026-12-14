@@ -117,6 +117,7 @@
     font-family: var(--serif-en); font-size: 32px; font-weight: 600; line-height: 1; color: var(--gold); }
   .lt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
   .lname { font-size: 19px; font-weight: 700; letter-spacing: .06em; }
+  .lname .lw { white-space: nowrap; }   /* 「入門 第1回」は空白のところで折り返す */
   .les .n { font-size: 12.5px; color: var(--mute); }
   .empty { margin: 0; padding: 22px 16px; border-radius: 14px; border: 1px dashed var(--line2); text-align: center;
     font-size: 14px; color: var(--ink2); background: var(--card); }
@@ -215,8 +216,8 @@
   </div>
   <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶとその回の問題が開きます</small></h2>
   <ul class="les">
-    <li data-name="基礎マスター 第1回"><a class="lm" data-fresh data-les="基礎マスター 第1回" href="mgmt.html"><span class="ln">01</span><span class="lt"><span class="lname disp">基礎マスター 第1回</span><span class="n">12問</span></span></a><a class="lpw" data-pdf href="pdf/管理会計論_基礎マスター 第1回.pdf" aria-label="基礎マスター 第1回の PDF"><span class="lp">PDF</span></a></li>
-    <li data-name="基礎マスター 第2回"><a class="lm" data-fresh data-les="基礎マスター 第2回" href="mgmt.html"><span class="ln">02</span><span class="lt"><span class="lname disp">基礎マスター 第2回</span><span class="n">28問</span></span></a><a class="lpw" data-pdf href="pdf/管理会計論_基礎マスター 第2回.pdf" aria-label="基礎マスター 第2回の PDF"><span class="lp">PDF</span></a></li>
+    <li data-name="基礎マスター 第1回"><a class="lm" data-fresh data-les="基礎マスター 第1回" href="mgmt.html"><span class="ln">01</span><span class="lt"><span class="lname disp"><span class="lw">基礎マスター</span> <span class="lw">第1回</span></span><span class="n">12問</span></span></a><a class="lpw" data-pdf href="pdf/管理会計論_基礎マスター 第1回.pdf" aria-label="基礎マスター 第1回の PDF"><span class="lp">PDF</span></a></li>
+    <li data-name="基礎マスター 第2回"><a class="lm" data-fresh data-les="基礎マスター 第2回" href="mgmt.html"><span class="ln">02</span><span class="lt"><span class="lname disp"><span class="lw">基礎マスター</span> <span class="lw">第2回</span></span><span class="n">28問</span></span></a><a class="lpw" data-pdf href="pdf/管理会計論_基礎マスター 第2回.pdf" aria-label="基礎マスター 第2回の PDF"><span class="lp">PDF</span></a></li>
   </ul>
 </section>
 <section class="only multi" data-sub="law">
@@ -234,10 +235,10 @@
   </div>
   <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶとその回の問題が開きます</small></h2>
   <ul class="les mxl">
-    <li class="mx"><span class="ln">01</span><span class="lt"><span class="lname disp">第1回</span></span><span class="lps"><a class="lpl" data-fresh data-les="第1回" href="law_yoten.html" data-counts="law_yoten_counts.json" data-name="第1回">要点<b class="n">12</b></a><a class="lpl" data-fresh data-les="第1回" href="law_tanto.html" data-counts="law_tanto_counts.json" data-name="第1回">短答<b class="n">17</b></a></span></li>
-    <li class="mx"><span class="ln">02</span><span class="lt"><span class="lname disp">第2回</span></span><span class="lps"><a class="lpl" data-fresh data-les="第2回" href="law_yoten.html" data-counts="law_yoten_counts.json" data-name="第2回">要点<b class="n">24</b></a><a class="lpl" data-fresh data-les="第2回" href="law_tanto.html" data-counts="law_tanto_counts.json" data-name="第2回">短答<b class="n">44</b></a></span></li>
-    <li class="mx"><span class="ln">03</span><span class="lt"><span class="lname disp">第3回</span></span><span class="lps"><a class="lpl" data-fresh data-les="第3回" href="law_yoten.html" data-counts="law_yoten_counts.json" data-name="第3回">要点<b class="n">60</b></a><a class="lpl" data-fresh data-les="第3回" href="law_tanto.html" data-counts="law_tanto_counts.json" data-name="第3回">短答<b class="n">125</b></a></span></li>
-    <li class="mx"><span class="ln">04</span><span class="lt"><span class="lname disp">第4回</span></span><span class="lps"><a class="lpl" data-fresh data-les="第4回" href="law_yoten.html" data-counts="law_yoten_counts.json" data-name="第4回">要点<b class="n">66</b></a><a class="lpl" data-fresh data-les="第4回" href="law_tanto.html" data-counts="law_tanto_counts.json" data-name="第4回">短答<b class="n">117</b></a></span></li>
+    <li class="mx"><span class="ln">01</span><span class="lt"><span class="lname disp"><span class="lw">第1回</span></span></span><span class="lps"><a class="lpl" data-fresh data-les="第1回" href="law_yoten.html" data-counts="law_yoten_counts.json" data-name="第1回">要点<b class="n">12</b></a><a class="lpl" data-fresh data-les="第1回" href="law_tanto.html" data-counts="law_tanto_counts.json" data-name="第1回">短答<b class="n">17</b></a></span></li>
+    <li class="mx"><span class="ln">02</span><span class="lt"><span class="lname disp"><span class="lw">第2回</span></span></span><span class="lps"><a class="lpl" data-fresh data-les="第2回" href="law_yoten.html" data-counts="law_yoten_counts.json" data-name="第2回">要点<b class="n">24</b></a><a class="lpl" data-fresh data-les="第2回" href="law_tanto.html" data-counts="law_tanto_counts.json" data-name="第2回">短答<b class="n">44</b></a></span></li>
+    <li class="mx"><span class="ln">03</span><span class="lt"><span class="lname disp"><span class="lw">第3回</span></span></span><span class="lps"><a class="lpl" data-fresh data-les="第3回" href="law_yoten.html" data-counts="law_yoten_counts.json" data-name="第3回">要点<b class="n">60</b></a><a class="lpl" data-fresh data-les="第3回" href="law_tanto.html" data-counts="law_tanto_counts.json" data-name="第3回">短答<b class="n">125</b></a></span></li>
+    <li class="mx"><span class="ln">04</span><span class="lt"><span class="lname disp"><span class="lw">第4回</span></span></span><span class="lps"><a class="lpl" data-fresh data-les="第4回" href="law_yoten.html" data-counts="law_yoten_counts.json" data-name="第4回">要点<b class="n">66</b></a><a class="lpl" data-fresh data-les="第4回" href="law_tanto.html" data-counts="law_tanto_counts.json" data-name="第4回">短答<b class="n">117</b></a></span></li>
   </ul>
   <a class="arc" data-fresh data-les="" href="toc.html"><span class="at"><span class="ae">Archive</span>これまでの一問一答（web確認問題）</span><span class="an">第1回〜第3回・66問 ›</span></a>
 </section>
@@ -260,7 +261,7 @@
   </div>
   <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶとその回の問題が開きます</small></h2>
   <ul class="les mxl">
-    <li class="mx"><span class="ln">01</span><span class="lt"><span class="lname disp">入門 第1回</span></span><span class="lps"><a class="lpl" data-fresh data-les="入門 第1回" href="audit_yoten.html" data-counts="audit_yoten_counts.json" data-name="入門 第1回">要点<b class="n">31</b></a><a class="lpl" data-fresh data-les="入門 第1回" href="audit_kakunin.html" data-counts="audit_kakunin_counts.json" data-name="入門 第1回">確認<b class="n">26</b></a><a class="lpl" data-fresh data-les="入門 第1回" href="audit_tanto.html" data-counts="audit_tanto_counts.json" data-name="入門 第1回">短答<b class="n">9</b></a></span></li>
+    <li class="mx"><span class="ln">01</span><span class="lt"><span class="lname disp"><span class="lw">入門</span> <span class="lw">第1回</span></span></span><span class="lps"><a class="lpl" data-fresh data-les="入門 第1回" href="audit_yoten.html" data-counts="audit_yoten_counts.json" data-name="入門 第1回">要点<b class="n">31</b></a><a class="lpl" data-fresh data-les="入門 第1回" href="audit_kakunin.html" data-counts="audit_kakunin_counts.json" data-name="入門 第1回">確認<b class="n">26</b></a><a class="lpl" data-fresh data-les="入門 第1回" href="audit_tanto.html" data-counts="audit_tanto_counts.json" data-name="入門 第1回">短答<b class="n">9</b></a></span></li>
   </ul>
   <a class="arc" data-fresh data-les="" href="audit.html"><span class="at"><span class="ae">Archive</span>これまでの一問一答（web確認問題）</span><span class="an">入門 第1回・23問 ›</span></a>
 </section>
@@ -577,7 +578,7 @@
   window.addEventListener("pageshow", function (e) { if (e.persisted) refreshReviews(); });
 </script>
 <script>
-  var APP_VERSION = "d07422ac4a81";
+  var APP_VERSION = "a93aa655728a";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
