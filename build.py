@@ -217,6 +217,11 @@ tr.h2 td::before { content: ""; display: inline-block; width: 1mm; height: 3.6mm
 ADV_MARK = '<span class="adv"><span>上</span><span>級</span></span>'
 
 
+def lesson_html(name):
+    """回の名前（入口ページのカード）。「入門 第1回」は「第1回」の途中で折り返さず、空白のところで改行する"""
+    return " ".join(f'<span class="lw">{html.escape(w)}</span>' for w in name.split())
+
+
 def lesson_no(name):
     """「第3回」→ 03（入口ページ・PDF の表紙の金の数字）"""
     num = re.search(r"\d+", name)
@@ -651,6 +656,7 @@ __SUBCSS__
     font-family: var(--serif-en); font-size: 32px; font-weight: 600; line-height: 1; color: var(--gold); }
   .lt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
   .lname { font-size: 19px; font-weight: 700; letter-spacing: .06em; }
+  .lname .lw { white-space: nowrap; }   /* 「入門 第1回」は空白のところで折り返す */
   .les .n { font-size: 12.5px; color: var(--mute); }
   .empty { margin: 0; padding: 22px 16px; border-radius: 14px; border: 1px dashed var(--line2); text-align: center;
     font-size: 14px; color: var(--ink2); background: var(--card); }
@@ -2395,7 +2401,7 @@ def tab_html(tab, infos):
         for name, nq in i["lessons"]:
             pdf = i["pdfs"].get(name)
             items.append(f'    <li data-name="{html.escape(name)}"><a class="lm" data-fresh data-les="{html.escape(name)}" href="{sub["page"]}">'
-                         f'<span class="ln">{lesson_no(name)}</span><span class="lt"><span class="lname disp">{html.escape(name)}</span>'
+                         f'<span class="ln">{lesson_no(name)}</span><span class="lt"><span class="lname disp">{lesson_html(name)}</span>'
                          f'<span class="n">{nq}問</span></span></a>'
                          + (f'<a class="lpw" data-pdf href="pdf/{html.escape(pdf)}" aria-label="{html.escape(name)}の PDF">'
                             '<span class="lp">PDF</span></a>' if pdf else '') + '</li>')
@@ -2423,7 +2429,7 @@ def tab_html(tab, infos):
             f'<a class="lpl" data-fresh data-les="{html.escape(name)}" href="{i["sub"]["page"]}" data-counts="{i["sub"]["counts"]}" '
             f'data-name="{html.escape(name)}">{html.escape(i["sub"]["short"])}<b class="n">{nq}</b></a>'
             for i in sets for nm, nq in i["lessons"] if nm == name)
-        rows.append(f'    <li class="mx"><span class="ln">{lesson_no(name)}</span><span class="lt"><span class="lname disp">{html.escape(name)}</span></span>'
+        rows.append(f'    <li class="mx"><span class="ln">{lesson_no(name)}</span><span class="lt"><span class="lname disp">{lesson_html(name)}</span></span>'
                     f'<span class="lps">{pills}</span></li>')
     lst = ('  <ul class="les mxl">\n' + "\n".join(rows) + '\n  </ul>\n') if rows else '  <p class="empty">まだ問題がありません</p>\n'
     return (f'<section class="only multi" data-sub="{tab}">\n' + "".join(cards) + review_box() + head + lst + extra + '</section>\n')
