@@ -1111,6 +1111,8 @@ RENAMES = {
     "議決権を有しない株主の例を3つ": "議決権を有しない株式の例を3つ",   # 企業法 No.40（2026-11-30）
     "材料副費の処理方法": ["材料副費のうち購入原価に算入するものは？",      # 管理会計論 No.11 を2問に分けた（2026-12-14）
                    "購入原価に算入しない材料副費の処理方法は？"],
+    "製造間接費配賦計算の方法": ["製造間接費の配賦は、総括配賦と部門別配賦のどちらが原則か",   # 管理会計論 No.32 を2問に分けた（2026-12-14）
+                      "製造間接費の配賦は、実際配賦と予定配賦のどちらが原則か"],
 }
 
 SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzcHlsa3ZlanVmcWluZ2x3ZmdhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1MDc5MTAsImV4cCI6MjA5NTA4MzkxMH0.L9yyNoOQQ_hsBPAyut32d3rdgvW1W2mGffHRK2ZaH8w'  # Supabase の公開用（anon）キー。DayFlow と同じ
