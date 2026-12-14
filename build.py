@@ -1005,7 +1005,7 @@ SR_JS = """  // ---- 復習の計算（web確認問題・入口ページで共�
     if (!Array.isArray(x.d)) x.d = x.v.map(function (c) { return c && x.t ? dayOf(new Date(x.t)) : ""; });
     return x;
   }
-  var RENAMES = __RENAMES__;      // 問題文を直した問題：古い ID の記録を新しい ID にも引き継ぐ（build.py の RENAMES）
+  var RENAMES = __RENAMES__;      // 問題文を直した問題：古い ID の記録を新しい ID（1問を分けたときは分けた問題のどれにも）に引き継ぐ（build.py の RENAMES）
   function merge(a, b) {          // 問題ごとに t の新しい方を採る（同じ時刻なら a）
     var out = {};
     [a, b].forEach(function (s) {
@@ -1013,8 +1013,9 @@ SR_JS = """  // ---- 復習の計算（web確認問題・入口ページで共�
         var x = norm(s[k]);
         if (!x) return;
         if (!out[k] || (x.t || 0) > (out[k].t || 0)) out[k] = x;
-        var n = RENAMES[k];       // 古い ID の記録は残したまま、新しい ID にも写す（新しい方が新しければそちら）
-        if (n && (!out[n] || (x.t || 0) > (out[n].t || 0))) out[n] = JSON.parse(JSON.stringify(x));
+        (RENAMES[k] || []).forEach(function (n) {   // 古い ID の記録は残したまま、新しい ID にも写す（新しい方が新しければそちら）
+          if (!out[n] || (x.t || 0) > (out[n].t || 0)) out[n] = JSON.parse(JSON.stringify(x));
+        });
       });
     });
     return out;
@@ -1104,9 +1105,12 @@ def hid(s):
     return f"{h:08x}"
 
 
-# 問題文を直したとき、記録を引き継ぐ（古い問題文 → 新しい問題文。全科目共通）
+# 問題文を直したとき、記録を引き継ぐ（古い問題文 → 新しい問題文。全科目共通）。
+# 1問を分けたときは新しい問題文のリストにする（古い記録を分けた問題のどれにも写す）
 RENAMES = {
     "議決権を有しない株主の例を3つ": "議決権を有しない株式の例を3つ",   # 企業法 No.40（2026-11-30）
+    "材料副費の処理方法": ["材料副費のうち購入原価に算入するものは？",      # 管理会計論 No.11 を2問に分けた（2026-12-14）
+                   "購入原価に算入しない材料副費の処理方法は？"],
 }
 
 SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzcHlsa3ZlanVmcWluZ2x3ZmdhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk1MDc5MTAsImV4cCI6MjA5NTA4MzkxMH0.L9yyNoOQQ_hsBPAyut32d3rdgvW1W2mGffHRK2ZaH8w'  # Supabase の公開用（anon）キー。DayFlow と同じ
@@ -1114,7 +1118,8 @@ SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI
 
 def sr_js():
     return (SR_JS.replace("__KEY__", SUPA_KEY).replace("__EXAMS__", json.dumps([{"name": n, "d": a, "e": b} for n, a, b in EXAMS], ensure_ascii=False))
-            .replace("__RENAMES__", json.dumps({"q:" + a: "q:" + b for a, b in RENAMES.items()}, ensure_ascii=False))
+            .replace("__RENAMES__", json.dumps({"q:" + a: ["q:" + x for x in ([b] if isinstance(b, str) else b)]
+                                                for a, b in RENAMES.items()}, ensure_ascii=False))
             .replace("__EXAMFROM__", str(EXAM_PULL[0])).replace("__EXAMTO__", str(EXAM_PULL[1])))
 
 
