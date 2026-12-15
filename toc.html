@@ -238,6 +238,7 @@
   .judge .jundo { grid-column: 1 / -1; justify-self: end; min-height: 0; font-size: 12px; font-weight: 400;
     color: var(--mute); border: 0; background: none; padding: 4px 2px; text-decoration: underline; }
   .judge .jundo[hidden] { display: none; }
+  .judge[hidden] { display: none; }   /* ヒントの下の判定ボタン（.hj。ヒントが開いていて、答えが閉じているときだけ出す） */
   @media (min-width: 640px) { .judge { grid-template-columns: 180px 180px 1fr; } .judge .jundo { grid-column: auto; } }
   .ans { box-sizing: border-box; overflow: hidden; }
   .in { box-sizing: border-box; overflow: hidden; }   /* overflow で中の余白の計算を開閉アニメと揃える */
@@ -318,6 +319,7 @@
   #tCard .atext { margin-top: 2px; }
   #tCard .hrow { margin: 0 0 10px; }
   #tCard .hint { margin: 0 0 12px; }
+  #tCard .hj { margin: 0 0 12px; }
   .tbig { display: block; width: 100%; min-height: 48px; margin-top: 6px; font: inherit; font-size: 15px; font-weight: 700;
     letter-spacing: .06em; color: var(--cream); background: var(--navy); border: 0; border-radius: 12px; cursor: pointer; }
   .tbig[hidden] { display: none; }
@@ -420,6 +422,7 @@
       <div class="hrow" id="tHRow" hidden><button type="button" class="hbtn" id="tHintBtn" aria-expanded="false">ヒント</button><button
         type="button" class="fbtn" id="tFcBtn" aria-pressed="false" hidden>1文字目</button></div>
       <div class="hint" id="tHint" hidden></div>
+      <div class="judge hj" id="tHJ" hidden><button class="jx" data-tr="x">× できなかった</button><button class="jo" data-tr="o">○ できた</button></div>
       <button class="tbig" id="tShow">答えを見る</button>
       <div id="tAns" hidden>
         <div class="atext" id="tA"></div>
@@ -502,7 +505,8 @@
   var reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   function toggle(d) {
     var a = d.querySelector(":scope > .ans, :scope > .in");
-    if (reduceMotion || !a.animate) { d.open = !d.open; return; }
+    var j = d.querySelector(":scope > summary > .hj");   // ヒントの下の判定ボタン（答えが開いている間は隠す）
+    if (reduceMotion || !a.animate) { d.open = !d.open; if (j) { j._ans = d.open; hintJudge(j, 0); } return; }
     if (d._anim) { d._anim.cancel(); d._done(); }   // 動いている途中なら、その場で終わらせる
     var cs = getComputedStyle(a);
     var shut = { height: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 };
@@ -511,42 +515,65 @@
     var h = a.offsetHeight;
     var full = { height: h + "px", paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 };
     var ms = Math.min(750, 460 + h / 5);         // 中身が多いほど少しゆっくり
+    var dur = opening ? ms : ms * 0.7;
     a.style.overflow = "hidden";
-    d._anim = a.animate(opening ? [shut, full] : [full, shut],
-      { duration: opening ? ms : ms * 0.7, easing: "cubic-bezier(.25, .8, .25, 1)" });
+    d._anim = a.animate(opening ? [shut, full] : [full, shut], { duration: dur, easing: "cubic-bezier(.25, .8, .25, 1)" });
     d._done = function () {
       d._anim = null;
       a.style.overflow = "";
       if (!opening) d.open = false;
     };
     d._anim.onfinish = function () { if (d._anim) d._done(); };
+    if (j) { j._ans = opening; hintJudge(j, dur); }   // 答えと同じ時間で、入れ替わるように動かす
   }
   document.querySelectorAll("details.q > summary, details.h > summary").forEach(function (sm) {
     sm.addEventListener("click", function (e) { e.preventDefault(); toggle(sm.parentNode); });
   });
+  // box をヌルッと開く・閉じる（高さ・上下の余白・透明度）。dur＝かける時間（なければ中身の高さから決める。0＝すぐ）。
+  // 動いている途中なら、そこから逆へ。かけた時間を返す（いっしょに動かすものを同じ時間で動かすため）
+  function slide(box, opening, dur) {
+    if (box._anim) { box._anim.cancel(); box._anim = null; box.style.overflow = ""; }
+    if (reduceMotion || !box.animate || dur === 0) { box.hidden = !opening; return 0; }
+    box.hidden = false;
+    var cs = getComputedStyle(box), h = box.offsetHeight;
+    var shut = { height: "0px", marginTop: "0px", marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 };
+    var full = { height: h + "px", marginTop: cs.marginTop, marginBottom: cs.marginBottom, paddingTop: cs.paddingTop,
+      paddingBottom: cs.paddingBottom, opacity: 1 };
+    if (!dur) { var ms = Math.min(620, 380 + h / 5); dur = opening ? ms : ms * 0.7; }
+    box.style.overflow = "hidden";
+    var an = box._anim = box.animate(opening ? [shut, full] : [full, shut], { duration: dur, easing: "cubic-bezier(.25, .8, .25, 1)" });
+    an.onfinish = function () {
+      if (box._anim !== an) return;
+      box._anim = null; box.style.overflow = "";
+      if (!opening) box.hidden = true;
+    };
+    return dur;
+  }
   // ヒント（穴埋め）：「ヒント」でヌルッと開閉する（答えは開かない）。開いたヒントの文をタップすると、ふつうどおり答えが開く
   function slideHint(b) {
     var box = b.parentNode.nextElementSibling, opening = !b.classList.contains("on");
     b.classList.toggle("on", opening);
     b.setAttribute("aria-expanded", String(opening));
     if (!opening) { setFirst(b.parentNode, box, false); hideBlanks(box); }   // 閉じたら1文字目も空欄の答えも消す（次は出ていない状態から）
-    if (box._anim) { box._anim.cancel(); box._anim = null; box.style.overflow = ""; }   // 動いている途中なら、そこから逆へ
-    if (reduceMotion || !box.animate) { box.hidden = !opening; return; }
-    box.hidden = false;
-    var cs = getComputedStyle(box), h = box.offsetHeight;
-    var shut = { height: "0px", marginTop: "0px", marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 };
-    var full = { height: h + "px", marginTop: cs.marginTop, marginBottom: cs.marginBottom, paddingTop: cs.paddingTop,
-      paddingBottom: cs.paddingBottom, opacity: 1 };
-    var ms = Math.min(620, 380 + h / 5);
-    box.style.overflow = "hidden";
-    var an = box._anim = box.animate(opening ? [shut, full] : [full, shut],
-      { duration: opening ? ms : ms * 0.7, easing: "cubic-bezier(.25, .8, .25, 1)" });
-    an.onfinish = function () {
-      if (box._anim !== an) return;
-      box._anim = null; box.style.overflow = "";
-      if (!opening) box.hidden = true;
-    };
+    var dur = slide(box, opening), j = box.nextElementSibling;
+    if (j && j.classList.contains("hj")) hintJudge(j, dur);   // ヒントの下の判定ボタンも、ヒントといっしょに開閉する
   }
+  // ヒントの下の判定ボタン（.hj）：ヒントが開いていて、答えが閉じているときだけ出す（ヒントで思い出せたら、答えを開かずに印を付けられる。
+  // 答えを開いたら、答えの下のボタンを使う）。j._ans＝答えが開いているか（動いている途中は、動いた先）、j._on＝いま出しているか
+  function hintJudge(j, dur) {
+    var show = j.previousElementSibling.previousElementSibling.querySelector(".hbtn").classList.contains("on") && !j._ans;
+    if (!!j._on === show) return;
+    j._on = show;
+    slide(j, show, dur);
+  }
+  // 一覧では、答えの下の判定ボタンを写して、ヒントのすぐ下に置く（ヒントのある問題だけ。最初は隠しておく）。
+  // 問題（summary）の中なので、ボタンのすき間を押しても答えが開かないようにする
+  document.querySelectorAll("#tree details.q > summary > .hint").forEach(function (h) {
+    var j = h.parentNode.parentNode.querySelector(":scope > .ans .judge").cloneNode(true);
+    j.classList.add("hj"); j.hidden = true;
+    j.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); });
+    h.parentNode.insertBefore(j, h.nextSibling);
+  });
   // 1文字目：ヒントの空欄の左端に、答えの1文字目を出す・消す（最初は出さない）。ヒントが閉じていれば、いっしょに開く
   function setFirst(row, box, on) {
     var fb = row.querySelector(".fbtn");
@@ -747,8 +774,7 @@
       else delete b.dataset.d;
     });
     ck.classList.toggle("hasd", hasd);
-    var undo = ck.closest("details.q").querySelector(".jundo");
-    if (undo) undo.hidden = !v.length;
+    ck.closest("details.q").querySelectorAll(".jundo").forEach(function (u) { u.hidden = !v.length; });   // 答えの下とヒントの下
     var lad = ck.parentNode.querySelector(".lad");
     if (!L.n) { lad.textContent = ""; lad.className = "lad"; }
     else if (L.due === null) { lad.textContent = "◎ 復習不要"; lad.className = "lad s4"; }
@@ -825,7 +851,7 @@
     });
   }
   var timer = null;
-  // 印を付ける：答えの下の「× できなかった」（左）「○ できた」（右）で、次の空いている□に入れる。
+  // 印を付ける：答えの下（ヒントを開いたときはヒントの下にも）の「× できなかった」（左）「○ できた」（右）で、次の空いている□に入れる。
   // 「最後の印を消す」で一番右の印を消す。□そのものはタップしても変わらない（タップミス対策）
   function judge(q, r) {
     var ck = q.querySelector(".ck"), id = ck.dataset.id;
@@ -862,9 +888,10 @@
     window.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? "auto" : "smooth" });
   }
   document.querySelectorAll("details.q .judge button").forEach(function (b) {
-    b.addEventListener("click", function () {
+    b.addEventListener("click", function (e) {
+      e.preventDefault(); e.stopPropagation();     // ヒントの下のボタンは問題（summary）の中なので、答えが開かないように止める
       var q = b.closest("details.q");
-      judge(q, b.dataset.r);                       // 判定しても答えは開いたまま
+      judge(q, b.dataset.r);                       // 判定しても答え・ヒントは開いたまま
       if (b.dataset.r) setTimeout(function () { goNext(q); }, 250);   // 印が入ったのを見てから動かす（「最後の印を消す」では動かない）
     });
   });
@@ -1036,6 +1063,8 @@
     document.getElementById("tFcBtn").hidden = !(hn && hn.querySelector(".bl.ba"));
     setFirst(hb.parentNode, hx, false);                                       // 1文字目も出ていない状態から
     hideBlanks(hx);                                                           // 空欄の答えも隠した状態から
+    var hj = document.getElementById("tHJ");
+    hj._on = false; hj._ans = false; slide(hj, false, 0);                     // ヒントの下の判定ボタンも隠した状態から
     document.getElementById("tAns").hidden = true;
     document.getElementById("tShow").hidden = false;
     tView("card");
@@ -1045,8 +1074,10 @@
   document.getElementById("tShow").onclick = function () {
     document.getElementById("tAns").hidden = false;
     this.hidden = true;
+    var hj = document.getElementById("tHJ");
+    hj._ans = true; hintJudge(hj, 0);           // 答えを見たら、答えの下のボタンだけにする
   };
-  document.querySelectorAll("#tAns [data-tr]").forEach(function (b) {
+  document.querySelectorAll("#tCard [data-tr]").forEach(function (b) {   // 答えの下とヒントの下
     b.onclick = function () {
       var q = tQs[tI], id = q.querySelector(".ck").dataset.id, r = b.dataset.tr, L = ladder(marks[id], id);
       var rec = r === "x" || !L.n || (L.due !== null && L.due <= today());
@@ -1093,7 +1124,7 @@
 })();
 </script>
 <script>
-  var APP_VERSION = "f2d3c7df1896";
+  var APP_VERSION = "a34c3b8512e4";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
