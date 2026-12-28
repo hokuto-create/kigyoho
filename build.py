@@ -1,4 +1,4 @@
-import csv, html, json, re, subprocess, pathlib, shutil, hashlib, hmac, base64, os, unicodedata, functools
+import csv, datetime, html, json, re, subprocess, pathlib, shutil, hashlib, hmac, base64, os, unicodedata, functools
 
 BASE = pathlib.Path(__file__).parent
 PDF_DIR = BASE / "pdf"
@@ -574,6 +574,55 @@ BASE_CSS = """  :root {
   [data-tf=d] .disp { font-family: "Zen Old Mincho", "Hiragino Mincho ProN", serif; }"""
 
 
+# ---------- 問題集のページと間違いノートで共通の部品 ----------
+# 「‹ 戻る」のボタン（紺の表紙の中）
+BACK_CSS = """  .back { display: inline-flex; align-items: center; color: var(--cream); text-decoration: none; font-size: 14px;
+    padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(246, 239, 223, .3); background: rgba(255, 255, 255, .05); }"""
+
+# 絞り込みのドロップダウン
+SEL_CSS = """  .sel { position: relative; display: inline-block; }
+  .sel select { -webkit-appearance: none; appearance: none; font: inherit; font-size: 15px; font-weight: 700;
+    color: var(--ink); background: var(--card); border: 1px solid var(--line2); border-radius: 999px;
+    padding: 8px 34px 8px 16px; cursor: pointer; box-shadow: 0 1px 2px rgba(27, 38, 68, .05); }
+  .sel::after { content: "▾"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--gold); pointer-events: none; font-size: 13px; }
+  .sel.on select { background: var(--navy); color: var(--cream); border-color: var(--navy); }
+  .sel.on::after { color: var(--gold-l); }"""
+
+# 日付の計算（日付は "YYYY-MM-DD"）
+DATE_JS = """  function dayOf(d) {
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
+  function today() { return dayOf(new Date()); }
+  function addDays(s, n) { var p = s.split("-"); return dayOf(new Date(+p[0], +p[1] - 1, +p[2] + n)); }
+  function daysBetween(a, b) {    // a の日から b の日まで何日か
+    var p = a.split("-"), q = b.split("-");
+    return Math.round((new Date(+q[0], +q[1] - 1, +q[2]) - new Date(+p[0], +p[1] - 1, +p[2])) / 864e5);
+  }"""
+
+# ヌルッと開く・閉じる動き（reduceMotion＝「視差効果を減らす」がオンか、を先に決めておく）
+SLIDE_JS = """  // box をヌルッと開く・閉じる（高さ・上下の余白・透明度）。dur＝かける時間（なければ中身の高さから決める。0＝すぐ）。
+  // 動いている途中なら、そこから逆へ。かけた時間を返す（いっしょに動かすものを同じ時間で動かすため）
+  function slide(box, opening, dur) {
+    if (box._anim) { box._anim.cancel(); box._anim = null; box.style.overflow = ""; }
+    if (reduceMotion || !box.animate || dur === 0) { box.hidden = !opening; return 0; }
+    box.hidden = false;
+    var cs = getComputedStyle(box), h = box.offsetHeight;
+    var shut = { height: "0px", marginTop: "0px", marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 };
+    var full = { height: h + "px", marginTop: cs.marginTop, marginBottom: cs.marginBottom, paddingTop: cs.paddingTop,
+      paddingBottom: cs.paddingBottom, opacity: 1 };
+    if (!dur) { var ms = Math.min(620, 380 + h / 5); dur = opening ? ms : ms * 0.7; }
+    box.style.overflow = "hidden";
+    var an = box._anim = box.animate(opening ? [shut, full] : [full, shut], { duration: dur, easing: "cubic-bezier(.25, .8, .25, 1)" });
+    an.onfinish = function () {
+      if (box._anim !== an) return;
+      box._anim = null; box.style.overflow = "";
+      if (!opening) box.hidden = true;
+    };
+    return dur;
+  }"""
+
+
 INDEX = """<!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -604,6 +653,13 @@ __BASE__
   h1 { margin: 14px 0 8px; font-size: 36px; font-weight: 700; letter-spacing: .08em; line-height: 1.25; color: #f8f2e4; }
   h1 small { display: inline-block; margin-left: .35em; font-size: .62em; letter-spacing: .14em; color: var(--gold-l); }
   .lead { margin: 0; font-size: 13px; letter-spacing: .24em; color: rgba(246, 239, 223, .78); }
+  /* 間違いノート（計算問題のミス。どの科目を選んでいても出す）：表紙の右側のボタン。数字は件数 */
+  .ldr { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .mnl { display: inline-flex; align-items: baseline; gap: 7px; padding: 6px 14px 7px; border-radius: 999px; font-size: 14px; font-weight: 700;
+    letter-spacing: .06em; text-decoration: none; color: var(--cream); background: rgba(255, 255, 255, .06); border: 1px solid rgba(220, 192, 138, .5); }
+  .mnl b { font-family: var(--serif-en); font-size: 18px; font-weight: 600; line-height: 1; letter-spacing: 0; color: var(--gold-l); }
+  .mnl::after { content: "›"; color: var(--gold-l); }
+  .mnl:active { background: rgba(255, 255, 255, .14); }
   /* 科目の切り替え（表紙の中。選んでいる科目は金色）。金の下地（.ind）がヌルッと滑って選んだ科目に移る */
   .subj { position: relative; display: inline-flex; gap: 4px; margin-top: 18px; padding: 4px; border-radius: 999px;
     background: rgba(255, 255, 255, .06); border: 1px solid rgba(220, 192, 138, .32); }
@@ -742,7 +798,7 @@ __SUBCSS__
   <div class="wrap">
     <div class="top">__SUBEN__<span class="date" id="date"></span></div>
     <h1 class="disp">__SUBNAME__<small>__SUBSET__</small></h1>
-    <p class="lead">公認会計士試験</p>
+    <div class="ldr"><p class="lead">公認会計士試験</p><a class="mnl" data-fresh href="__MISSPAGE__"><span class="disp">__MISSNAME__</span>__MISSN__</a></div>
     <nav class="subj" aria-label="科目">__TABS__</nav>
   </div>
 </header>
@@ -996,15 +1052,7 @@ SR_JS = """  // ---- 復習の計算（web確認問題・入口ページで共�
     var rows = await res.json();
     return rows[0] ? rows[0].data : null;
   }
-  function dayOf(d) {
-    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
-  }
-  function today() { return dayOf(new Date()); }
-  function addDays(s, n) { var p = s.split("-"); return dayOf(new Date(+p[0], +p[1] - 1, +p[2] + n)); }
-  function daysBetween(a, b) {    // a の日から b の日まで何日か
-    var p = a.split("-"), q = b.split("-");
-    return Math.round((new Date(+q[0], +q[1] - 1, +q[2]) - new Date(+p[0], +p[1] - 1, +p[2])) / 864e5);
-  }
+__DATEJS__
   function norm(x) {
     if (Array.isArray(x)) x = { v: x, t: 0 };          // 以前の形式
     if (!x || !Array.isArray(x.v)) return null;
@@ -1125,7 +1173,7 @@ SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI
 
 
 def sr_js():
-    return (SR_JS.replace("__KEY__", SUPA_KEY).replace("__EXAMS__", json.dumps([{"name": n, "d": a, "e": b} for n, a, b in EXAMS], ensure_ascii=False))
+    return (SR_JS.replace("__DATEJS__", DATE_JS).replace("__KEY__", SUPA_KEY).replace("__EXAMS__", json.dumps([{"name": n, "d": a, "e": b} for n, a, b in EXAMS], ensure_ascii=False))
             .replace("__RENAMES__", json.dumps({"q:" + a: ["q:" + x for x in ([b] if isinstance(b, str) else b)]
                                                 for a, b in RENAMES.items()}, ensure_ascii=False))
             .replace("__EXAMFROM__", str(EXAM_PULL[0])).replace("__EXAMTO__", str(EXAM_PULL[1])))
@@ -1283,8 +1331,7 @@ __BASE__
   /* ---- 表紙：戻る・設定・タイトル・進み具合 ---- */
   .cover { padding: 12px 0 18px; }
   .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-  .back { display: inline-flex; align-items: center; color: var(--cream); text-decoration: none; font-size: 14px;
-    padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(246, 239, 223, .3); background: rgba(255, 255, 255, .05); }
+__BACKCSS__
   #setBtn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(246, 239, 223, .3);
     background: rgba(255, 255, 255, .05); color: var(--cream); cursor: pointer;
     display: flex; align-items: center; justify-content: center; padding: 0; }
@@ -1340,14 +1387,7 @@ __BASE__
   .tools { padding: 16px 0 4px; }
   .frow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
   .frow .lb { font-size: 13px; color: var(--ink2); min-width: 4.5em; letter-spacing: .04em; }
-  .sel { position: relative; display: inline-block; }
-  .sel select { -webkit-appearance: none; appearance: none; font: inherit; font-size: 15px; font-weight: 700;
-    color: var(--ink); background: var(--card); border: 1px solid var(--line2); border-radius: 999px;
-    padding: 8px 34px 8px 16px; cursor: pointer; box-shadow: 0 1px 2px rgba(27, 38, 68, .05); }
-  .sel::after { content: "▾"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
-    color: var(--gold); pointer-events: none; font-size: 13px; }
-  .sel.on select { background: var(--navy); color: var(--cream); border-color: var(--navy); }
-  .sel.on::after { color: var(--gold-l); }
+__SELCSS__
   .perw { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink); }
   .perw[hidden] { display: none; }
   #cnt { font-size: 13px; font-weight: 700; color: var(--gold-d); }
@@ -1446,17 +1486,7 @@ __BASE__
   }
   /* 要点問題集の出典（どの問題を解くための要点か） */
   .src { font-size: 12px; color: var(--mute); letter-spacing: .02em; }
-  /* 鍵付きの問題集の合言葉 */
-  .lock { margin: 26px 10px 10px; padding: 22px 18px 18px; border-radius: 16px; background: var(--card); border: 1px solid var(--line);
-    box-shadow: var(--shadow); text-align: center; font-family: var(--sans); }
-  .lock[hidden] { display: none; }
-  .lk-t { font-size: 18px; font-weight: 700; letter-spacing: .06em; color: var(--ink); }
-  .lk-d { margin: 8px 0 14px; font-size: 13px; line-height: 1.7; color: var(--ink2); }
-  .lock input { font: inherit; font-size: 18px; letter-spacing: .08em; width: 100%; max-width: 280px; box-sizing: border-box;
-    padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line2); background: #fff; color: var(--ink); text-align: center; }
-  .lock button { display: block; margin: 12px auto 0; font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .1em;
-    min-width: 140px; min-height: 44px; border-radius: 12px; border: 0; background: var(--navy); color: var(--cream); cursor: pointer; }
-  .lk-m { margin: 10px 0 0; min-height: 1.4em; font-size: 13px; color: var(--red); }
+__LOCKCSS__
   /* 判定ボタン（印はここでだけ付ける。□は表示だけ） */
   .judge { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; font-family: var(--sans); }
   .judge button { font: inherit; font-size: 15px; font-weight: 700; min-height: 46px; border-radius: 12px;
@@ -1664,49 +1694,7 @@ __LOCK__
   </div>
 </div>
 <script>
-  // 鍵付きの問題集：暗号にした中身（#enc）を、この端末に覚えた鍵か、合言葉から作った鍵で開いて #tree に入れる。
-  // 鍵はこのサイトで共通（合言葉は private のリポジトリの site_key.txt）。端末ごとに最初の1回だけ合言葉を入れる
-  async function unlockTree() {
-    var enc = document.getElementById("enc");
-    if (!enc) return;
-    var p = JSON.parse(enc.textContent), box = document.getElementById("lock"), KK = "kigyoho-site-key";
-    function bytes(t) { var b = atob(t), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
-    function b64(u) { var t = ""; for (var i = 0; i < u.length; i++) t += String.fromCharCode(u[i]); return btoa(t); }
-    async function open(raw) {
-      try {
-        var key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
-        return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(p.iv) }, key, bytes(p.ct)));
-      } catch (e) { return null; }
-    }
-    var saved = null;
-    try { saved = localStorage.getItem(KK); } catch (e) {}
-    var html = saved ? await open(bytes(saved)) : null;
-    if (html === null) {
-      var form = document.getElementById("lockForm"), inp = document.getElementById("lockPass"), msg = document.getElementById("lockMsg");
-      box.hidden = false;
-      html = await new Promise(function (done) {
-        form.addEventListener("submit", async function (e) {
-          e.preventDefault();
-          // 大文字・全角・空白・ハイフンの違いは気にしない（build.py の site_key と同じ）
-          var pass = inp.value.normalize("NFKC").toLowerCase().replace(/[\\s\\-\\u2010-\\u2015\\u30fc]/g, "");
-          if (!pass) return;
-          msg.textContent = "確かめています…";
-          try {
-            var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
-            var raw = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256",
-              salt: new TextEncoder().encode(p.salt), iterations: p.iter }, base, 256));
-            var t = await open(raw);
-            if (t === null) { msg.textContent = "合言葉が違います"; return; }
-            try { localStorage.setItem(KK, b64(raw)); } catch (e2) {}
-            done(t);
-          } catch (e3) { msg.textContent = "この端末では開けませんでした（" + e3 + "）"; }
-        });
-        inp.focus();
-      });
-      box.hidden = true;
-    }
-    document.getElementById("tree").innerHTML = html;
-  }
+__LOCKJS__
 (async function () {
   await unlockTree();
   // 文字の設定（この端末に保存）
@@ -1756,26 +1744,7 @@ __LOCK__
   document.querySelectorAll("details.q > summary, details.h > summary").forEach(function (sm) {
     sm.addEventListener("click", function (e) { e.preventDefault(); toggle(sm.parentNode); });
   });
-  // box をヌルッと開く・閉じる（高さ・上下の余白・透明度）。dur＝かける時間（なければ中身の高さから決める。0＝すぐ）。
-  // 動いている途中なら、そこから逆へ。かけた時間を返す（いっしょに動かすものを同じ時間で動かすため）
-  function slide(box, opening, dur) {
-    if (box._anim) { box._anim.cancel(); box._anim = null; box.style.overflow = ""; }
-    if (reduceMotion || !box.animate || dur === 0) { box.hidden = !opening; return 0; }
-    box.hidden = false;
-    var cs = getComputedStyle(box), h = box.offsetHeight;
-    var shut = { height: "0px", marginTop: "0px", marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 };
-    var full = { height: h + "px", marginTop: cs.marginTop, marginBottom: cs.marginBottom, paddingTop: cs.paddingTop,
-      paddingBottom: cs.paddingBottom, opacity: 1 };
-    if (!dur) { var ms = Math.min(620, 380 + h / 5); dur = opening ? ms : ms * 0.7; }
-    box.style.overflow = "hidden";
-    var an = box._anim = box.animate(opening ? [shut, full] : [full, shut], { duration: dur, easing: "cubic-bezier(.25, .8, .25, 1)" });
-    an.onfinish = function () {
-      if (box._anim !== an) return;
-      box._anim = null; box.style.overflow = "";
-      if (!opening) box.hidden = true;
-    };
-    return dur;
-  }
+__SLIDEJS__
   // ヒント（穴埋め）：「ヒント」でヌルッと開閉する（答えは開かない）。開いたヒントの文をタップすると、ふつうどおり答えが開く
   function slideHint(b) {
     var box = b.parentNode.nextElementSibling, opening = !b.classList.contains("on");
@@ -2247,6 +2216,9 @@ def build_web(sub, lessons, tree, lock="", n=0):
             .replace("__NAME__", sub["name"]).replace("__EN__", sub["en"]).replace("__LS__", sub["ls"])
             .replace("__SETEN__", sub.get("set_en", "Web Review")).replace("__SETH__", set_html(sub)).replace("__SET__", set_name(sub))
             .replace("__CLOUD__", sub["cloud"]).replace("__BACKUP__", sub["backup"])
+            .replace("__BACKCSS__", BACK_CSS).replace("__SELCSS__", SEL_CSS).replace("__LOCKCSS__", LOCK_CSS)
+            .replace("__LOCKJS__", LOCK_JS.replace("__DONE__", 'document.getElementById("tree").innerHTML = html;'))
+            .replace("__SLIDEJS__", SLIDE_JS)
             .replace("__TREE__", tree).replace("__LOCK__", lock).replace("__LESSONS__", les).replace("__SRJS__", sr_js()))
     (BASE / sub["page"]).write_text(with_version(page), encoding="utf-8")
     print(f"{sub['name']} {set_name(sub)}: {n}問 → {sub['page']}" + ("（鍵付き）" if sub.get("lock") else ""))
@@ -2281,6 +2253,64 @@ def decrypt(enc):
     """encrypt の逆（確かめ用）"""
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     return AESGCM(site_key()).decrypt(base64.b64decode(enc["iv"]), base64.b64decode(enc["ct"]), None).decode("utf-8")
+
+
+# 合言葉の欄の見た目と、暗号を開く JS（問題集のページと間違いノートで共通。__DONE__＝開いた中身の使い方）
+LOCK_CSS = """  /* 鍵付きの問題集の合言葉 */
+  .lock { margin: 26px 10px 10px; padding: 22px 18px 18px; border-radius: 16px; background: var(--card); border: 1px solid var(--line);
+    box-shadow: var(--shadow); text-align: center; font-family: var(--sans); }
+  .lock[hidden] { display: none; }
+  .lk-t { font-size: 18px; font-weight: 700; letter-spacing: .06em; color: var(--ink); }
+  .lk-d { margin: 8px 0 14px; font-size: 13px; line-height: 1.7; color: var(--ink2); }
+  .lock input { font: inherit; font-size: 18px; letter-spacing: .08em; width: 100%; max-width: 280px; box-sizing: border-box;
+    padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line2); background: #fff; color: var(--ink); text-align: center; }
+  .lock button { display: block; margin: 12px auto 0; font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .1em;
+    min-width: 140px; min-height: 44px; border-radius: 12px; border: 0; background: var(--navy); color: var(--cream); cursor: pointer; }
+  .lk-m { margin: 10px 0 0; min-height: 1.4em; font-size: 13px; color: var(--red); }"""
+
+LOCK_JS = """  // 鍵付きの問題集：暗号にした中身（#enc）を、この端末に覚えた鍵か、合言葉から作った鍵で開いて #tree に入れる。
+  // 鍵はこのサイトで共通（合言葉は private のリポジトリの site_key.txt）。端末ごとに最初の1回だけ合言葉を入れる
+  async function unlockTree() {
+    var enc = document.getElementById("enc");
+    if (!enc) return;
+    var p = JSON.parse(enc.textContent), box = document.getElementById("lock"), KK = "kigyoho-site-key";
+    function bytes(t) { var b = atob(t), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+    function b64(u) { var t = ""; for (var i = 0; i < u.length; i++) t += String.fromCharCode(u[i]); return btoa(t); }
+    async function open(raw) {
+      try {
+        var key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+        return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(p.iv) }, key, bytes(p.ct)));
+      } catch (e) { return null; }
+    }
+    var saved = null;
+    try { saved = localStorage.getItem(KK); } catch (e) {}
+    var html = saved ? await open(bytes(saved)) : null;
+    if (html === null) {
+      var form = document.getElementById("lockForm"), inp = document.getElementById("lockPass"), msg = document.getElementById("lockMsg");
+      box.hidden = false;
+      html = await new Promise(function (done) {
+        form.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          // 大文字・全角・空白・ハイフンの違いは気にしない（build.py の site_key と同じ）
+          var pass = inp.value.normalize("NFKC").toLowerCase().replace(/[\\s\\-\\u2010-\\u2015\\u30fc]/g, "");
+          if (!pass) return;
+          msg.textContent = "確かめています…";
+          try {
+            var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
+            var raw = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256",
+              salt: new TextEncoder().encode(p.salt), iterations: p.iter }, base, 256));
+            var t = await open(raw);
+            if (t === null) { msg.textContent = "合言葉が違います"; return; }
+            try { localStorage.setItem(KK, b64(raw)); } catch (e2) {}
+            done(t);
+          } catch (e3) { msg.textContent = "この端末では開けませんでした（" + e3 + "）"; }
+        });
+        inp.focus();
+      });
+      box.hidden = true;
+    }
+    __DONE__
+  }"""
 
 
 LOCK_HTML = """  <div id="lock" class="lock" hidden><form id="lockForm" autocomplete="off">
@@ -2334,6 +2364,395 @@ def build_locked(sub):
     build_web(sub, [l for l, _ in meta["lessons"]], "", lock, meta["n"])
     (BASE / sub["counts"]).write_text(json.dumps(dict(meta["lessons"]), ensure_ascii=False) + "\n", encoding="utf-8")
     return {"sub": sub, "lessons": [tuple(x) for x in meta["lessons"]], "n": meta["n"], "hs": " ".join(meta["ids"]), "pdfs": {}}
+
+
+# ---------- 間違いノート（計算問題などで、どう間違えたかと、その防ぎ方） ----------
+# web確認問題は知識の確認、間違いノートは計算問題などのミス（ケアレスミスも）を減らすためのもの。PDF・□の記録・復習はない。
+# 元データは private のリポジトリ DATA（ユーザーが Claude に送ったものを Claude が書く。書き方は CLAUDE.md の「間違いノート」）
+#   miss_rules.csv＝防ぎ方（id, kind＝ミスの種類, rule＝次に同じミスをしないためにすること）
+#   misses.csv＝ミス1件ずつ（id, date, subject, source＝問題, topic＝論点, rule＝防ぎ方の id, what＝どう間違えたか, right＝正しくは, why＝原因）
+# 同じミスは同じ防ぎ方に付けるので、防ぎ方ごとの件数＝そのミスをした回数になる
+# start＝ノートを始めた日（ページを作った日。これより前の日は、ミスがあっても記録がそろっていない）
+MISS = {"id": "miss", "name": "間違いノート", "en": "Error Log", "page": "miss.html", "csv": "misses.csv", "rules": "miss_rules.csv",
+        "start": "2026-12-28"}
+MISS_SUBJECTS = ["財務会計論", "管理会計論", "監査論", "企業法"]  # 絞り込みに出す順（ミスのある科目だけ出す）
+# ミスの種類（まとまりごと。それぞれの意味は CLAUDE.md）。1つ目のまとまりの件数を、表紙に「うちケアレスミス」と出す
+MISS_GROUPS = [
+    ("ケアレスミス", ["読み落とし", "写し間違い", "電卓・計算", "集計もれ", "符号・貸借の逆", "単位・端数", "月数・日数", "答え方"]),
+    ("知識・解き方", ["処理の覚え違い", "解き方", "時間配分"]),
+]
+MISS_COLS = {"rules": ["id", "kind", "rule"], "csv": ["id", "date", "subject", "source", "topic", "rule", "what", "right", "why"]}
+# 文の中で使えるタグ（列ごと。ほかの列は字のまま出す）
+MISS_TAGS = {"rule": ["b"], **dict.fromkeys(["what", "right", "why"], ["b", "u", "br", "table", "colgroup", "col", "tr", "th", "td"])}
+
+
+def tag_error(text, allow):
+    """タグの書き間違い（閉じ忘れなど）があれば、その説明。1か所崩れると後ろのカードまで崩れるので、ページを作る前に見つける"""
+    opened = []
+    for m in re.finditer(r"<(?:(/?)([a-z]+)(?:\s[^<>]*|/)?>)?", text):
+        close, name = m.groups()
+        if name not in allow:  # タグでない「<」（name は None）も
+            return f"「{m[0] if name else text[m.start():m.start() + 10]}」は使えません（使えるタグは {' '.join(allow)}。字の「<」は全角の「＜」で書く）"
+        if close and (not opened or opened.pop() != name):
+            return f"</{name}> の前に、対になる <{name}> がありません"
+        if not close and name not in ("br", "col"):
+            opened.append(name)
+    return f"<{opened[-1]}> が閉じていません" if opened else ""
+
+
+def load_miss():
+    """間違いノートの元データを読んで確かめる。戻り値は (防ぎ方のリスト, ミスのリスト)。元データがなければ None"""
+    if not all((DATA / MISS[k]).exists() for k in MISS_COLS):
+        return None
+    bad, data = [], {}
+    for k, cols in MISS_COLS.items():
+        name, data[k] = MISS[k], []
+        with open(DATA / name, encoding="utf-8", newline="") as f:
+            rd = csv.DictReader(f)
+            if rd.fieldnames != cols:
+                raise SystemExit(f"エラー: {name} の1行目は {','.join(cols)} にしてください（今は {','.join(rd.fieldnames or [])}）")
+            for r in rd:
+                # 数字の 12,000 などのカンマを " " で囲み忘れると、列がずれる
+                if None in r or None in r.values():
+                    bad.append(f'{name} の {rd.line_num}行目：列の数が合いません（カンマのある文は " " で囲む）')
+                    continue
+                data[k].append({c: v.strip() for c, v in r.items()})
+        ids = [r["id"] for r in data[k]]
+        bad += [f"{name} の id {x or '（空）'}：id は 1, 2, 3, … の番号で、1つずつにする" for x in dict.fromkeys(ids)
+                if not re.fullmatch(r"[1-9][0-9]*", x) or ids.count(x) > 1]
+        bad += [f"{name} の id {r['id']}：{c} の{e}" for r in data[k] for c in cols if c in MISS_TAGS
+                for e in [tag_error(r[c], MISS_TAGS[c])] if e]
+    rules, misses = data["rules"], data["csv"]
+    kinds = [k for _, ks in MISS_GROUPS for k in ks]
+    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date()  # 日本の今日
+    for r in rules:
+        if r["kind"] not in kinds:
+            bad.append(f"{MISS['rules']} の id {r['id']}：種類「{r['kind']}」がありません（使えるのは {' / '.join(kinds)}）")
+        if not r["rule"]:
+            bad.append(f"{MISS['rules']} の id {r['id']}：rule が空です")
+    for m in misses:
+        at = f"{MISS['csv']} の id {m['id']}"
+        try:
+            day = datetime.date.fromisoformat(m["date"]) if re.fullmatch(r"\d{4}-\d\d-\d\d", m["date"]) else None
+        except ValueError:
+            day = None
+        if day is None or day > now:
+            bad.append(f"{at}：date「{m['date']}」は、今日までの日付を 2026-12-28 の形で")
+        if m["subject"] not in MISS_SUBJECTS:
+            bad.append(f"{at}：科目「{m['subject']}」がありません（使えるのは {' / '.join(MISS_SUBJECTS)}。増やすときは build.py の MISS_SUBJECTS）")
+        if m["rule"] not in {r["id"] for r in rules}:
+            bad.append(f"{at}：防ぎ方の id「{m['rule']}」が {MISS['rules']} にありません")
+        bad += [f"{at}：{c} が空です" for c in ("source", "what", "right") if not m[c]]
+    if bad:
+        raise SystemExit(f"エラー: {MISS['name']}の元データを直してください\n  " + "\n  ".join(bad))
+    for r in rules:
+        if not any(m["rule"] == r["id"] for m in misses):
+            print(f"注意: {MISS['name']}の防ぎ方 id {r['id']} は、まだどのミスにも付いていないので、ページに出ません")
+    return rules, misses
+
+
+MISS_HTML = """<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="theme-color" content="#1b2644">
+<title>__NAME__</title>
+__FONTS__
+<script>
+  // 文字の設定（問題集のページの設定画面で選ぶ。この端末に保存）を、描画の前に反映する
+  try {
+    document.documentElement.dataset.tf = localStorage.getItem("kigyoho-font-title") || "a";
+    document.documentElement.dataset.qf = localStorage.getItem("kigyoho-font-q") || "a";
+  } catch (e) { document.documentElement.dataset.tf = document.documentElement.dataset.qf = "a"; }
+</script>
+<style>
+__BASE__
+  body { padding-bottom: 56px; }
+  [hidden] { display: none !important; }
+  /* ---- 表紙：戻る・タイトル・件数 ---- */
+  .cover { padding: 12px 0 18px; }
+  .cover::after { content: "Σ"; right: -4px; top: -42px; font-size: 210px; }   /* 右上の透かし（問題集は §。ここは計算のミスなので Σ） */
+  .top { display: flex; margin-bottom: 10px; }
+__BACKCSS__
+  h1 { font-size: 29px; font-weight: 700; color: #f8f2e4; margin: 0; letter-spacing: .06em; line-height: 1.3; }
+  h1 .eb { display: block; font-size: 15px; margin-bottom: 2px; }
+  .sum { margin-top: 16px; display: flex; align-items: center; gap: 18px; padding: 14px 16px; border-radius: 16px;
+    background: rgba(255, 255, 255, .055); border: 1px solid rgba(220, 192, 138, .25); color: rgba(246, 239, 223, .82); font-size: 13px; }
+  .sum b { font-family: var(--serif-en); font-weight: 600; color: #f8f2e4; line-height: 1; }
+  .s30 { flex: 1; min-width: 0; }
+  .s30 .sv { font-size: 15px; font-weight: 700; color: #f8f2e4; }
+  .s30 b { font-size: 44px; margin-right: 3px; }
+  .s30 .sp { display: block; margin-top: 2px; font-size: 12px; }
+  .sl3 { margin: 0; padding-left: 18px; border-left: 1px solid rgba(220, 192, 138, .25); display: grid; grid-template-columns: auto auto;
+    align-items: baseline; gap: 3px 14px; }
+  .sl3 dd { margin: 0; text-align: right; white-space: nowrap; }
+  .sl3 b { font-size: 22px; margin-right: 2px; }
+  /* ---- 絞り込み・見方 ---- */
+  .tools { padding: 16px 0 14px; }
+__SELCSS__
+  .frow { display: flex; flex-wrap: wrap; gap: 7px; }   /* 幅は選択肢の長さに合わせる（字が切れないように）。iPhone では3つが1行に入る */
+  .frow .sel { display: flex; flex: 1 1 auto; }
+  .frow .sel select { flex: 1 1 auto; font-size: 14px; padding: 8px 22px 8px 12px; }
+  .frow .sel::after { right: 10px; }
+  .vw { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 12px; padding: 4px; border-radius: 999px;
+    background: #ece5d6; }
+  .vw button { font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .04em; min-height: 38px; border: 0; border-radius: 999px;
+    background: none; color: var(--ink2); cursor: pointer; }
+  .vw button[aria-pressed=true] { background: var(--navy); color: var(--cream); }
+  /* ---- 防ぎ方：種類ごとのカード（見出しの下の金の線＝件数の棒。いちばん多い種類がいっぱいの長さ）に、防ぎ方を1行ずつ ---- */
+  .kc, .ms1 { background: var(--card); border: 1px solid var(--line); border-radius: 16px; margin-bottom: 14px; overflow: hidden;
+    box-shadow: var(--shadow); }
+  .kh { position: relative; display: flex; align-items: baseline; gap: 10px; margin: 0; padding: 12px 16px 10px; font-size: 16px;
+    font-weight: 700; letter-spacing: .04em; color: var(--gold-d); border-bottom: 1px solid var(--line); }
+  .kh .kn { margin-left: auto; font-size: 12.5px; font-weight: 400; letter-spacing: 0; color: var(--mute); font-family: var(--sans); }
+  .kh .kn b { font-family: var(--serif-en); font-size: 19px; font-weight: 600; color: var(--ink); margin-right: 1px; }
+  .kh i { position: absolute; left: 0; bottom: -1px; height: 3px; border-radius: 0 2px 2px 0; background: linear-gradient(90deg, #e3c88f, #b8904f); }
+  .rule + .rule { border-top: 1px solid var(--line); }
+  .rb { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 14px; width: 100%; box-sizing: border-box;
+    padding: 12px 16px 11px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .rt { font-size: 16px; line-height: 1.75; letter-spacing: .02em; }
+  .rn { white-space: nowrap; font-size: 13px; font-family: var(--sans); color: var(--ink2); }
+  .rn b { font-family: var(--serif-en); font-size: 28px; font-weight: 600; line-height: 1; color: var(--ink); margin-right: 1px; }
+  .rn.many b { color: var(--red); }
+  .ri { grid-column: 1 / -1; display: flex; align-items: center; gap: 0 10px; font-size: 12px; font-family: var(--sans); color: var(--mute); }
+  .ri span:not(:last-child) { flex: none; }     /* 「最後 12/22（6日前）」の途中で折り返さない */
+  .ri::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 4px 3px auto; border-right: 1.5px solid var(--gold);
+    border-bottom: 1.5px solid var(--gold); transform: rotate(45deg); transition: transform .25s; }
+  .rb[aria-expanded=true] .ri::after { transform: translateY(3px) rotate(-135deg); }
+  .rl { border-top: 1px solid var(--line); background: var(--tint); }
+  /* ---- ミス1件：× どう間違えたか・○ 正しくは・原因 ---- */
+  .ms { padding: 13px 16px 14px; }
+  .rl .ms + .ms { border-top: 1px solid var(--line); }
+  .mh { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 9px; font-size: 13px; color: var(--ink2); font-family: var(--sans); }
+  .mh .md { font-family: var(--serif-en); font-size: 17px; font-weight: 600; color: var(--gold-d); }
+  .mh .mq { font-weight: 700; color: var(--ink); }
+  .mg { display: grid; grid-template-columns: 24px 1fr; gap: 9px 11px; margin-top: 10px; font-size: 15px; line-height: 1.8;
+    letter-spacing: .02em; }
+  .mk { box-sizing: border-box; width: 24px; height: 24px; margin-top: 1px; border: 1.5px solid; border-radius: 6px; font-family: var(--sans);
+    font-size: 16px; font-weight: 700; line-height: 21px; text-align: center; }
+  .mk.x { color: var(--red); background: #fcefed; }
+  .mk.o { color: var(--green); background: #eef7f2; }
+  .mv { min-width: 0; overflow-wrap: anywhere; }
+  .mx b { color: var(--red-d); }
+  .mo b { color: #1f6a45; }
+  .mw { grid-column: 2; font-size: 14px; color: var(--ink2); }
+  .mw i, .mf i { font-style: normal; font-family: var(--sans); font-size: 11.5px; font-weight: 700; letter-spacing: .06em; margin-right: 8px; }
+  .mw i { color: var(--mute); }
+  .mf { padding: 10px 16px 11px 15px; border-left: 3px solid rgba(163, 125, 69, .55); background: #faf6ec; font-size: 15px; line-height: 1.75; }
+  .mf i { color: var(--gold-d); }
+  .mf small { font-family: var(--sans); font-size: 12px; color: var(--mute); white-space: nowrap; margin-left: 8px; }
+  .mv table.fig { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 6px 0; font-size: 13px; line-height: 1.5; letter-spacing: 0; }
+  .mv table.fig td, .mv table.fig th { border: 1px solid var(--line2); background: #fff; padding: 4px; text-align: center;
+    vertical-align: middle; font-weight: 400; }
+  .mv table.fig th { background: #f3ecdf; font-weight: 700; }
+  .mv table.fig td.x, .mv table.fig td.a { border: none; background: none; }
+  /* ---- ミスの記録（新しい順）：日付の見出し ---- */
+  .dh { margin: 20px 2px 8px; font-family: var(--serif-en); font-size: 21px; font-weight: 600; color: var(--gold-d); }
+  section:first-child > .dh { margin-top: 2px; }
+  .dh small { font-family: var(--sans); font-size: 12px; font-weight: 400; color: var(--ink2); margin-left: 6px; }
+  .none { color: var(--ink2); text-align: center; padding: 28px 0; letter-spacing: .06em; }
+  .empty { margin: 26px 0 0; padding: 24px 20px; border-radius: 16px; border: 1px dashed var(--line2); background: var(--card);
+    font-size: 14px; line-height: 1.9; color: var(--ink2); }
+  .empty b { display: block; margin-bottom: 6px; font-size: 17px; color: var(--ink); }
+__LOCKCSS__
+  /* 中身の文字（問題集のページの「問題の文字」と同じ） */
+  [data-qf=a] #list { font-family: "Shippori Mincho", "Hiragino Mincho ProN", serif; font-weight: 500; }
+  [data-qf=c] #list { font-family: "Klee One", serif; }
+  [data-qf=d] #list { font-family: "Zen Old Mincho", "Hiragino Mincho ProN", serif; }
+  #list b { font-weight: 700; }
+  [data-qf=c] #list b { font-weight: 600; }
+  @media (min-width: 640px) {
+    .cover { padding-bottom: 22px; }
+    h1 { font-size: 34px; }
+    .sum { padding: 16px 22px; gap: 26px; }
+    .sl3 { padding-left: 26px; grid-template-columns: repeat(6, auto); gap: 3px 10px; }
+    .sl3 dd { margin-right: 12px; } .sl3 dd:last-child { margin-right: 0; }
+    .kh { padding: 13px 20px 11px; font-size: 17px; }
+    .rt { font-size: 17px; } .rb { padding: 13px 20px 12px; }
+    .ms { padding: 15px 20px 16px; } .mg, .mf { font-size: 16px; } .mw { font-size: 15px; }
+    .mv table.fig { font-size: 14px; }
+  }
+  @media (min-width: 720px) {     /* 絞り込みと見方を横に並べる */
+    .tools { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .frow .sel { flex: none; } .frow .sel select { font-size: 15px; padding: 8px 26px 8px 14px; }
+    .vw { margin-top: 0; min-width: 260px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ri::after { transition: none; } }
+</style>
+</head>
+<body>
+<header class="cover">
+  <div class="wrap">
+    <div class="top"><a class="back" href="./">‹ 戻る</a></div>
+    <h1 class="disp"><span class="eb">__EN__</span>__NAME__</h1>
+    <section class="sum" id="sum" aria-label="ミスの数" hidden>
+      <div class="s30">この30日のミス<br><span class="sv"><b id="n30"></b>件</span><span class="sp" id="nPrev"></span></div>
+      <dl class="sl3"><dt>これまで</dt><dd><b id="nAll"></b>件</dd><dt>うち__CARELESS__</dt><dd><b id="nCare"></b>件</dd>
+        <dt>2回以上のミス</dt><dd><b id="nRep"></b>つ</dd></dl>
+    </section>
+  </div>
+</header>
+<main class="wrap">
+  <div class="tools" id="tools" hidden>
+    <div class="frow">
+      <span class="sel"><select id="fSub" aria-label="科目"><option value="">全科目</option></select></span>
+      <span class="sel"><select id="fGrp" aria-label="種類"><option value="">全種類</option></select></span>
+      <span class="sel"><select id="fPer" aria-label="期間"><option value="">全期間</option><option value="30">この30日</option><option value="90">この90日</option></select></span>
+    </div>
+    <div class="vw" id="vw" role="group" aria-label="見方"><button type="button" data-v="rule" aria-pressed="true">防ぎ方</button><button
+      type="button" data-v="date" aria-pressed="false">ミスの記録</button></div>
+  </div>
+  <div id="list"></div>
+  <div class="empty" id="empty" hidden><b class="disp">まだ記録がありません</b>計算問題などで間違えたら、問題の番号と自分の計算（写真でも文でも）を Claude に送って、「間違いノートに入れて」と伝えてください。</div>
+__LOCK__
+</main>
+<script>
+__LOCKJS__
+(async function () {
+  var D = JSON.parse(await unlockTree() || "null"), $ = function (id) { return document.getElementById(id); };
+  if (!D) { $("empty").hidden = false; return; }
+  var reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+__DATEJS__
+__SLIDEJS__
+  // D.misses＝ミス（d＝日付、s＝科目、q＝問題、t＝論点、r＝防ぎ方の id、x＝どう間違えたか、o＝正しくは、w＝原因）。新しい順に並べておく
+  var RULE = {}, GRP = {}, ORD = {}, no = 0;
+  D.rules.forEach(function (r) { RULE[r.id] = r; });
+  D.groups.forEach(function (g) { g[1].forEach(function (k) { GRP[k] = g[0]; ORD[k] = no++; }); });
+  D.misses.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : b.id - a.id; });
+  function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function kindOf(m) { return RULE[m.r].kind; }
+  function md(d) {                // 12/26（300日より前は年も付ける）
+    var p = d.split("-");
+    return (daysBetween(d, today()) > 300 ? p[0] + "/" : "") + (+p[1]) + "/" + (+p[2]);
+  }
+  function ago(d) { var n = daysBetween(d, today()); return n <= 0 ? "今日" : n === 1 ? "昨日" : n + "日前"; }
+  function since(n) { var t = addDays(today(), 1 - n); return function (m) { return m.d >= t; }; }   // 今日を入れて n 日のうちか
+  function byKey(list, key) {     // key ごとにまとめる（出てきた順）
+    var o = {}, ks = [];
+    list.forEach(function (m) { var k = key(m); if (!o[k]) { o[k] = []; ks.push(k); } o[k].push(m); });
+    return ks.map(function (k) { return { k: k, ms: o[k] }; });
+  }
+  function more(a, b) {           // 件数の多い順（同じなら、最後にしたのが新しい順）
+    return b.ms.length - a.ms.length || (a.ms[0].d < b.ms[0].d ? 1 : a.ms[0].d > b.ms[0].d ? -1 : 0);
+  }
+  // ---- 表紙の件数（絞り込みに関係なく、全部のミスで数える） ----
+  function cover() {
+    var all = D.misses, t30 = all.filter(since(30)).length, t60 = all.filter(since(60)).length, old = all[all.length - 1].d;
+    $("n30").textContent = t30;
+    // その前の30日と比べるのは、ノートを60日前には始めていたときだけ（始める前の日は記録がないので、「増えた」ように見えてしまう）。
+    // 始めた日＝ページを作った日（D.start）と、いちばん古いミスの日の、遅い方
+    $("nPrev").textContent = daysBetween(old > D.start ? old : D.start, today()) >= 59 ? "その前の30日は " + (t60 - t30) + "件" : "";
+    $("nAll").textContent = all.length;
+    $("nCare").textContent = all.filter(function (m) { return GRP[kindOf(m)] === D.groups[0][0]; }).length;
+    $("nRep").textContent = byKey(all, function (m) { return m.r; }).filter(function (g) { return g.ms.length > 1; }).length;
+    $("sum").hidden = $("tools").hidden = false;
+  }
+  // ---- 一覧 ----
+  function missHtml(m, day) {     // day＝日付も出す（防ぎ方ごとの一覧）
+    return '<div class="ms"><div class="mh">' + (day ? '<span class="md">' + md(m.d) + '</span>' : "") + '<span>' + esc(m.s) +
+      '</span><span class="mq">' + esc(m.q) + '</span>' + (m.t ? '<span>' + esc(m.t) + '</span>' : "") + '</div><div class="mg">' +
+      '<span class="mk x" role="img" aria-label="どう間違えたか">×</span><div class="mv mx">' + m.x + '</div>' +
+      '<span class="mk o" role="img" aria-label="正しくは">○</span><div class="mv mo">' + m.o + '</div>' +
+      (m.w ? '<div class="mv mw"><i>原因</i>' + m.w + '</div>' : "") + '</div></div>';
+  }
+  var total = {};                 // 防ぎ方ごとの回数（絞り込みに関係なく、全部のミスで）
+  D.misses.forEach(function (m) { total[m.r] = (total[m.r] || 0) + 1; });
+  function byRule(list) {         // 種類（多い順）→ 防ぎ方（多い順）。押すと、その防ぎ方のミスがヌルッと開く
+    var kinds = byKey(list, kindOf).sort(function (a, b) { return more(a, b) || ORD[a.k] - ORD[b.k]; });
+    return kinds.map(function (k) {
+      return '<section class="kc"><h2 class="kh"><span>' + esc(k.k) + '</span><span class="kn"><b>' + k.ms.length + '</b>件</span>' +
+        '<i style="width:' + k.ms.length / kinds[0].ms.length * 100 + '%"></i></h2>' +
+        byKey(k.ms, function (m) { return m.r; }).sort(more).map(function (g) {
+          var n = g.ms.length, subs = byKey(g.ms, function (m) { return m.s; }).map(function (x) { return esc(x.k); });
+          return '<div class="rule"><button type="button" class="rb" aria-expanded="false"><span class="rt">' + RULE[g.k].rule + '</span>' +
+            '<span class="rn' + (n > 1 ? " many" : "") + '"><b>' + n + '</b>回</span><span class="ri"><span>最後 ' + md(g.ms[0].d) + '（' +
+            ago(g.ms[0].d) + '）</span>' + (total[g.k] > n ? '<span>計' + total[g.k] + '回</span>' : "") + '<span>' + subs.join("・") +
+            '</span></span></button><div class="rl" hidden>' +
+            g.ms.map(function (m) { return missHtml(m, true); }).join("") + '</div></div>';
+        }).join("") + '</section>';
+    }).join("");
+  }
+  function byDate(list) {         // 日付（新しい順）→ ミス。防ぎ方も出す
+    var W = "日月火水木金土";
+    return byKey(list, function (m) { return m.d; }).map(function (g) {
+      var p = g.k.split("-");
+      return '<section><h2 class="dh">' + md(g.k) + '<small>（' + W.charAt(new Date(+p[0], +p[1] - 1, +p[2]).getDay()) + '）</small></h2>' +
+        g.ms.map(function (m) {
+          return '<div class="ms1">' + missHtml(m) + '<div class="mf"><i>防ぎ方</i>' + RULE[m.r].rule +
+            '<small>' + esc(kindOf(m)) + (total[m.r] > 1 ? "・計" + total[m.r] + "回" : "") + '</small></div></div>';
+        }).join("") + '</section>';
+    }).join("");
+  }
+  var sels = { fSub: $("fSub"), fGrp: $("fGrp"), fPer: $("fPer") }, view = "rule";
+  function option(sel, v) { var o = document.createElement("option"); o.value = o.textContent = v; sel.appendChild(o); }
+  D.subjects.forEach(function (s) { option(sels.fSub, s); });
+  D.groups.forEach(function (g) { option(sels.fGrp, g[0]); });
+  function render() {
+    var s = sels.fSub.value, g = sels.fGrp.value, per = +sels.fPer.value;
+    var list = D.misses.filter(function (m) { return (!s || m.s === s) && (!g || GRP[kindOf(m)] === g); });
+    if (per) list = list.filter(since(per));
+    Object.keys(sels).forEach(function (k) { sels[k].parentNode.classList.toggle("on", sels[k].value !== ""); });
+    document.querySelectorAll("#vw button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === view)); });
+    $("list").innerHTML = list.length ? (view === "rule" ? byRule(list) : byDate(list)) : '<p class="none">該当するミスはありません</p>';
+  }
+  Object.keys(sels).forEach(function (k) { sels[k].onchange = render; });
+  document.querySelectorAll("#vw button").forEach(function (b) { b.onclick = function () { view = b.dataset.v; render(); }; });
+  $("list").addEventListener("click", function (e) {
+    var b = e.target.closest(".rb");
+    if (!b) return;
+    var opening = b.getAttribute("aria-expanded") !== "true";
+    b.setAttribute("aria-expanded", String(opening));
+    slide(b.nextElementSibling, opening);
+  });
+  var shown = today();            // 件数・「〜日前」を出した日。開いたまま日付が変わったら、アプリに戻ったときに数え直す
+  function redraw() {
+    if (document.hidden || today() === shown) return;
+    shown = today(); cover(); render();
+  }
+  document.addEventListener("visibilitychange", redraw);
+  window.addEventListener("pageshow", redraw);
+  cover(); render();
+})();
+</script>
+</body>
+</html>
+"""
+
+
+def build_miss():
+    """間違いノートのページを作る。元データがなければ前に作った暗号（lock/miss.json）のまま。戻り値はミスの件数"""
+    store = LOCK_DIR / f"{MISS['id']}.json"
+    src = load_miss()
+    if src:
+        rules, misses = src
+        used = {m["rule"] for m in misses}
+        data = {"start": MISS["start"], "groups": MISS_GROUPS, "subjects": [s for s in MISS_SUBJECTS if any(m["subject"] == s for m in misses)],
+                "rules": [r for r in rules if r["id"] in used],
+                "misses": [{"id": int(m["id"]), "d": m["date"], "s": m["subject"], "q": m["source"], "t": m["topic"], "r": m["rule"],
+                            "x": m["what"], "o": m["right"], "w": m["why"]} for m in misses]}
+        text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+        enc = encrypt(text) if misses else None
+        if enc and decrypt(enc) != text:
+            raise SystemExit(f"エラー: {MISS['name']}の暗号を開き直すと中身が合いません")
+        LOCK_DIR.mkdir(exist_ok=True)
+        store.write_text(json.dumps({"meta": {"n": len(misses)}, "enc": enc}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        n = len(misses)
+    elif store.exists():
+        d = json.loads(store.read_text(encoding="utf-8"))
+        n, enc = d["meta"]["n"], d["enc"]
+        print(f"注意: {MISS['name']}の元データ（{DATA / MISS['csv']}）がないので、前に作った中身のまま出します")
+    else:
+        n, enc = 0, None
+    lock = LOCK_HTML.replace("この問題集は、", "このノートは、").replace("__ENC__", json.dumps(enc).replace("</", "<\\/")) if enc else ""
+    page = (MISS_HTML.replace("__FONTS__", FONTS).replace("__BASE__", BASE_CSS).replace("__NAME__", MISS["name"]).replace("__EN__", MISS["en"])
+            .replace("__BACKCSS__", BACK_CSS).replace("__SELCSS__", SEL_CSS).replace("__LOCKCSS__", LOCK_CSS)
+            .replace("__CARELESS__", MISS_GROUPS[0][0]).replace("__LOCKJS__", LOCK_JS.replace("__DONE__", "return html;"))
+            .replace("__DATEJS__", DATE_JS).replace("__SLIDEJS__", SLIDE_JS).replace("__LOCK__", lock))
+    (BASE / MISS["page"]).write_text(with_version(page), encoding="utf-8")
+    print(f"{MISS['name']}: {n}件 → {MISS['page']}（鍵付き）")
+    return n
 
 
 def check_cover():
@@ -2480,6 +2899,7 @@ def main():
     if tmp.exists():
         tmp.unlink()
     check_cover()
+    miss_n = build_miss()
     sections = "".join(tab_html(t, infos) for t in TABS)
     first = {t: tab_sets(t)[0] for t in TABS}  # タブの名前・英字（その科目の最初の問題集から）
     # 科目の切り替え：選んでいる科目（<html data-sub>）の部分だけを出し、タブの文字を紺にする。
@@ -2499,6 +2919,7 @@ def main():
     page = (INDEX.replace("__FONTS__", FONTS).replace("__BASE__", BASE_CSS)
             .replace("__SUBIDS__", json.dumps(TABS)).replace("__SUBDEF__", json.dumps(DEFAULT_SUB)).replace("__SUBCSS__", subcss)
             .replace("__SUBEN__", en).replace("__SUBNAME__", name).replace("__SUBSET__", sets).replace("__TABS__", tabs)
+            .replace("__MISSPAGE__", MISS["page"]).replace("__MISSNAME__", MISS["name"]).replace("__MISSN__", f"<b>{miss_n}</b>" if miss_n else "")
             .replace("__SECTIONS__", sections).replace("__SRJS__", sr_js()))
     (BASE / "index.html").write_text(with_version(page), encoding="utf-8")
     print("ok")

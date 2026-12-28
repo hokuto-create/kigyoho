@@ -56,6 +56,13 @@
   h1 { margin: 14px 0 8px; font-size: 36px; font-weight: 700; letter-spacing: .08em; line-height: 1.25; color: #f8f2e4; }
   h1 small { display: inline-block; margin-left: .35em; font-size: .62em; letter-spacing: .14em; color: var(--gold-l); }
   .lead { margin: 0; font-size: 13px; letter-spacing: .24em; color: rgba(246, 239, 223, .78); }
+  /* 間違いノート（計算問題のミス。どの科目を選んでいても出す）：表紙の右側のボタン。数字は件数 */
+  .ldr { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .mnl { display: inline-flex; align-items: baseline; gap: 7px; padding: 6px 14px 7px; border-radius: 999px; font-size: 14px; font-weight: 700;
+    letter-spacing: .06em; text-decoration: none; color: var(--cream); background: rgba(255, 255, 255, .06); border: 1px solid rgba(220, 192, 138, .5); }
+  .mnl b { font-family: var(--serif-en); font-size: 18px; font-weight: 600; line-height: 1; letter-spacing: 0; color: var(--gold-l); }
+  .mnl::after { content: "›"; color: var(--gold-l); }
+  .mnl:active { background: rgba(255, 255, 255, .14); }
   /* 科目の切り替え（表紙の中。選んでいる科目は金色）。金の下地（.ind）がヌルッと滑って選んだ科目に移る */
   .subj { position: relative; display: inline-flex; gap: 4px; margin-top: 18px; padding: 4px; border-radius: 999px;
     background: rgba(255, 255, 255, .06); border: 1px solid rgba(220, 192, 138, .32); }
@@ -203,7 +210,7 @@
   <div class="wrap">
     <div class="top"><span class="eb only" data-sub="mgmt">Management Accounting</span><span class="eb only" data-sub="law">Corporate Law</span><span class="eb only" data-sub="audit">Auditing</span><span class="date" id="date"></span></div>
     <h1 class="disp"><span class="only" data-sub="mgmt">管理会計論</span><span class="only" data-sub="law">企業法</span><span class="only" data-sub="audit">監査論</span><small><span class="only" data-sub="mgmt">web確認問題</span><span class="only" data-sub="law">問題集</span><span class="only" data-sub="audit">問題集</span></small></h1>
-    <p class="lead">公認会計士試験</p>
+    <div class="ldr"><p class="lead">公認会計士試験</p><a class="mnl" data-fresh href="miss.html"><span class="disp">間違いノート</span></a></div>
     <nav class="subj" aria-label="科目"><button class="disp" data-sub="mgmt">管理会計論<span class="bd" hidden></span></button><button class="disp" data-sub="law">企業法<span class="bd" hidden></span></button><button class="disp" data-sub="audit">監査論<span class="bd" hidden></span></button></nav>
   </div>
 </header>
@@ -582,7 +589,7 @@
   window.addEventListener("pageshow", function (e) { if (e.persisted) refreshReviews(); });
 </script>
 <script>
-  var APP_VERSION = "1d083c172f06";
+  var APP_VERSION = "ef20a5580bd0";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });

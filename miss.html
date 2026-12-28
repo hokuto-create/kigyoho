@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="theme-color" content="#1b2644">
+<title>間違いノート</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Klee+One:wght@400;600&family=Zen+Old+Mincho:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap">
+<script>
+  // 文字の設定（問題集のページの設定画面で選ぶ。この端末に保存）を、描画の前に反映する
+  try {
+    document.documentElement.dataset.tf = localStorage.getItem("kigyoho-font-title") || "a";
+    document.documentElement.dataset.qf = localStorage.getItem("kigyoho-font-q") || "a";
+  } catch (e) { document.documentElement.dataset.tf = document.documentElement.dataset.qf = "a"; }
+</script>
+<style>
+  :root {
+    --paper: #f5f1e8; --card: #fffdf9; --tint: #fbf6ef;
+    --ink: #1d2943; --ink2: #4f576b; --mute: #6b7080;
+    --line: #e9e2d4; --line2: #d9cebb;
+    --navy: #1b2644; --cream: #f6efdf; --gold: #a37d45; --gold-d: #7d5f30; --gold-l: #dcc08a;
+    --red: #b3332a; --red-d: #8e1f17; --green: #2c7a52; --amber: #8a5d00; --blue: #2a5d9c;
+    --sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+    --serif-en: "Cormorant Garamond", "Times New Roman", serif;
+    --shadow: 0 1px 2px rgba(27, 38, 68, .05), 0 8px 24px rgba(27, 38, 68, .06);
+  }
+  html { -webkit-text-size-adjust: 100%; font-variant-numeric: lining-nums; }   /* 英字の明朝の数字も、読みやすい揃った形に */
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); -webkit-tap-highlight-color: transparent; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px; box-sizing: border-box; }
+  /* 表紙（紺の帯。右上に § の透かし、下端に金の細線） */
+  .cover { position: relative; overflow: hidden; color: var(--cream);
+    background: radial-gradient(120% 140% at 100% 0%, rgba(62, 86, 145, .55) 0%, rgba(62, 86, 145, 0) 60%),
+      linear-gradient(165deg, #22305a 0%, #1a2546 55%, #131b35 100%); }
+  .cover::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+    background: linear-gradient(90deg, rgba(220, 192, 138, 0), rgba(220, 192, 138, .8) 50%, rgba(220, 192, 138, 0)); }
+  .cover::after { content: "§"; position: absolute; right: -12px; top: -56px; font-family: var(--serif-en); font-size: 250px;
+    line-height: 1; color: rgba(220, 192, 138, .08); pointer-events: none; }
+  .cover .wrap { position: relative; z-index: 1; }
+  .eb { font-family: var(--serif-en); font-style: italic; font-weight: 500; letter-spacing: .14em; color: var(--gold-l); }
+  /* タイトルの文字（web確認問題の設定画面で選ぶ。入口ページと共通）：s＝標準、a＝上品な明朝、c＝手書き風、d＝クラシック明朝 */
+  [data-tf=a] .disp { font-family: "Shippori Mincho", "Hiragino Mincho ProN", serif; }
+  [data-tf=c] .disp { font-family: "Klee One", serif; font-weight: 600; }
+  [data-tf=d] .disp { font-family: "Zen Old Mincho", "Hiragino Mincho ProN", serif; }
+  body { padding-bottom: 56px; }
+  [hidden] { display: none !important; }
+  /* ---- 表紙：戻る・タイトル・件数 ---- */
+  .cover { padding: 12px 0 18px; }
+  .cover::after { content: "Σ"; right: -4px; top: -42px; font-size: 210px; }   /* 右上の透かし（問題集は §。ここは計算のミスなので Σ） */
+  .top { display: flex; margin-bottom: 10px; }
+  .back { display: inline-flex; align-items: center; color: var(--cream); text-decoration: none; font-size: 14px;
+    padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(246, 239, 223, .3); background: rgba(255, 255, 255, .05); }
+  h1 { font-size: 29px; font-weight: 700; color: #f8f2e4; margin: 0; letter-spacing: .06em; line-height: 1.3; }
+  h1 .eb { display: block; font-size: 15px; margin-bottom: 2px; }
+  .sum { margin-top: 16px; display: flex; align-items: center; gap: 18px; padding: 14px 16px; border-radius: 16px;
+    background: rgba(255, 255, 255, .055); border: 1px solid rgba(220, 192, 138, .25); color: rgba(246, 239, 223, .82); font-size: 13px; }
+  .sum b { font-family: var(--serif-en); font-weight: 600; color: #f8f2e4; line-height: 1; }
+  .s30 { flex: 1; min-width: 0; }
+  .s30 .sv { font-size: 15px; font-weight: 700; color: #f8f2e4; }
+  .s30 b { font-size: 44px; margin-right: 3px; }
+  .s30 .sp { display: block; margin-top: 2px; font-size: 12px; }
+  .sl3 { margin: 0; padding-left: 18px; border-left: 1px solid rgba(220, 192, 138, .25); display: grid; grid-template-columns: auto auto;
+    align-items: baseline; gap: 3px 14px; }
+  .sl3 dd { margin: 0; text-align: right; white-space: nowrap; }
+  .sl3 b { font-size: 22px; margin-right: 2px; }
+  /* ---- 絞り込み・見方 ---- */
+  .tools { padding: 16px 0 14px; }
+  .sel { position: relative; display: inline-block; }
+  .sel select { -webkit-appearance: none; appearance: none; font: inherit; font-size: 15px; font-weight: 700;
+    color: var(--ink); background: var(--card); border: 1px solid var(--line2); border-radius: 999px;
+    padding: 8px 34px 8px 16px; cursor: pointer; box-shadow: 0 1px 2px rgba(27, 38, 68, .05); }
+  .sel::after { content: "▾"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--gold); pointer-events: none; font-size: 13px; }
+  .sel.on select { background: var(--navy); color: var(--cream); border-color: var(--navy); }
+  .sel.on::after { color: var(--gold-l); }
+  .frow { display: flex; flex-wrap: wrap; gap: 7px; }   /* 幅は選択肢の長さに合わせる（字が切れないように）。iPhone では3つが1行に入る */
+  .frow .sel { display: flex; flex: 1 1 auto; }
+  .frow .sel select { flex: 1 1 auto; font-size: 14px; padding: 8px 22px 8px 12px; }
+  .frow .sel::after { right: 10px; }
+  .vw { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 12px; padding: 4px; border-radius: 999px;
+    background: #ece5d6; }
+  .vw button { font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .04em; min-height: 38px; border: 0; border-radius: 999px;
+    background: none; color: var(--ink2); cursor: pointer; }
+  .vw button[aria-pressed=true] { background: var(--navy); color: var(--cream); }
+  /* ---- 防ぎ方：種類ごとのカード（見出しの下の金の線＝件数の棒。いちばん多い種類がいっぱいの長さ）に、防ぎ方を1行ずつ ---- */
+  .kc, .ms1 { background: var(--card); border: 1px solid var(--line); border-radius: 16px; margin-bottom: 14px; overflow: hidden;
+    box-shadow: var(--shadow); }
+  .kh { position: relative; display: flex; align-items: baseline; gap: 10px; margin: 0; padding: 12px 16px 10px; font-size: 16px;
+    font-weight: 700; letter-spacing: .04em; color: var(--gold-d); border-bottom: 1px solid var(--line); }
+  .kh .kn { margin-left: auto; font-size: 12.5px; font-weight: 400; letter-spacing: 0; color: var(--mute); font-family: var(--sans); }
+  .kh .kn b { font-family: var(--serif-en); font-size: 19px; font-weight: 600; color: var(--ink); margin-right: 1px; }
+  .kh i { position: absolute; left: 0; bottom: -1px; height: 3px; border-radius: 0 2px 2px 0; background: linear-gradient(90deg, #e3c88f, #b8904f); }
+  .rule + .rule { border-top: 1px solid var(--line); }
+  .rb { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 14px; width: 100%; box-sizing: border-box;
+    padding: 12px 16px 11px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .rt { font-size: 16px; line-height: 1.75; letter-spacing: .02em; }
+  .rn { white-space: nowrap; font-size: 13px; font-family: var(--sans); color: var(--ink2); }
+  .rn b { font-family: var(--serif-en); font-size: 28px; font-weight: 600; line-height: 1; color: var(--ink); margin-right: 1px; }
+  .rn.many b { color: var(--red); }
+  .ri { grid-column: 1 / -1; display: flex; align-items: center; gap: 0 10px; font-size: 12px; font-family: var(--sans); color: var(--mute); }
+  .ri span:not(:last-child) { flex: none; }     /* 「最後 12/22（6日前）」の途中で折り返さない */
+  .ri::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 4px 3px auto; border-right: 1.5px solid var(--gold);
+    border-bottom: 1.5px solid var(--gold); transform: rotate(45deg); transition: transform .25s; }
+  .rb[aria-expanded=true] .ri::after { transform: translateY(3px) rotate(-135deg); }
+  .rl { border-top: 1px solid var(--line); background: var(--tint); }
+  /* ---- ミス1件：× どう間違えたか・○ 正しくは・原因 ---- */
+  .ms { padding: 13px 16px 14px; }
+  .rl .ms + .ms { border-top: 1px solid var(--line); }
+  .mh { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 9px; font-size: 13px; color: var(--ink2); font-family: var(--sans); }
+  .mh .md { font-family: var(--serif-en); font-size: 17px; font-weight: 600; color: var(--gold-d); }
+  .mh .mq { font-weight: 700; color: var(--ink); }
+  .mg { display: grid; grid-template-columns: 24px 1fr; gap: 9px 11px; margin-top: 10px; font-size: 15px; line-height: 1.8;
+    letter-spacing: .02em; }
+  .mk { box-sizing: border-box; width: 24px; height: 24px; margin-top: 1px; border: 1.5px solid; border-radius: 6px; font-family: var(--sans);
+    font-size: 16px; font-weight: 700; line-height: 21px; text-align: center; }
+  .mk.x { color: var(--red); background: #fcefed; }
+  .mk.o { color: var(--green); background: #eef7f2; }
+  .mv { min-width: 0; overflow-wrap: anywhere; }
+  .mx b { color: var(--red-d); }
+  .mo b { color: #1f6a45; }
+  .mw { grid-column: 2; font-size: 14px; color: var(--ink2); }
+  .mw i, .mf i { font-style: normal; font-family: var(--sans); font-size: 11.5px; font-weight: 700; letter-spacing: .06em; margin-right: 8px; }
+  .mw i { color: var(--mute); }
+  .mf { padding: 10px 16px 11px 15px; border-left: 3px solid rgba(163, 125, 69, .55); background: #faf6ec; font-size: 15px; line-height: 1.75; }
+  .mf i { color: var(--gold-d); }
+  .mf small { font-family: var(--sans); font-size: 12px; color: var(--mute); white-space: nowrap; margin-left: 8px; }
+  .mv table.fig { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 6px 0; font-size: 13px; line-height: 1.5; letter-spacing: 0; }
+  .mv table.fig td, .mv table.fig th { border: 1px solid var(--line2); background: #fff; padding: 4px; text-align: center;
+    vertical-align: middle; font-weight: 400; }
+  .mv table.fig th { background: #f3ecdf; font-weight: 700; }
+  .mv table.fig td.x, .mv table.fig td.a { border: none; background: none; }
+  /* ---- ミスの記録（新しい順）：日付の見出し ---- */
+  .dh { margin: 20px 2px 8px; font-family: var(--serif-en); font-size: 21px; font-weight: 600; color: var(--gold-d); }
+  section:first-child > .dh { margin-top: 2px; }
+  .dh small { font-family: var(--sans); font-size: 12px; font-weight: 400; color: var(--ink2); margin-left: 6px; }
+  .none { color: var(--ink2); text-align: center; padding: 28px 0; letter-spacing: .06em; }
+  .empty { margin: 26px 0 0; padding: 24px 20px; border-radius: 16px; border: 1px dashed var(--line2); background: var(--card);
+    font-size: 14px; line-height: 1.9; color: var(--ink2); }
+  .empty b { display: block; margin-bottom: 6px; font-size: 17px; color: var(--ink); }
+  /* 鍵付きの問題集の合言葉 */
+  .lock { margin: 26px 10px 10px; padding: 22px 18px 18px; border-radius: 16px; background: var(--card); border: 1px solid var(--line);
+    box-shadow: var(--shadow); text-align: center; font-family: var(--sans); }
+  .lock[hidden] { display: none; }
+  .lk-t { font-size: 18px; font-weight: 700; letter-spacing: .06em; color: var(--ink); }
+  .lk-d { margin: 8px 0 14px; font-size: 13px; line-height: 1.7; color: var(--ink2); }
+  .lock input { font: inherit; font-size: 18px; letter-spacing: .08em; width: 100%; max-width: 280px; box-sizing: border-box;
+    padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line2); background: #fff; color: var(--ink); text-align: center; }
+  .lock button { display: block; margin: 12px auto 0; font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .1em;
+    min-width: 140px; min-height: 44px; border-radius: 12px; border: 0; background: var(--navy); color: var(--cream); cursor: pointer; }
+  .lk-m { margin: 10px 0 0; min-height: 1.4em; font-size: 13px; color: var(--red); }
+  /* 中身の文字（問題集のページの「問題の文字」と同じ） */
+  [data-qf=a] #list { font-family: "Shippori Mincho", "Hiragino Mincho ProN", serif; font-weight: 500; }
+  [data-qf=c] #list { font-family: "Klee One", serif; }
+  [data-qf=d] #list { font-family: "Zen Old Mincho", "Hiragino Mincho ProN", serif; }
+  #list b { font-weight: 700; }
+  [data-qf=c] #list b { font-weight: 600; }
+  @media (min-width: 640px) {
+    .cover { padding-bottom: 22px; }
+    h1 { font-size: 34px; }
+    .sum { padding: 16px 22px; gap: 26px; }
+    .sl3 { padding-left: 26px; grid-template-columns: repeat(6, auto); gap: 3px 10px; }
+    .sl3 dd { margin-right: 12px; } .sl3 dd:last-child { margin-right: 0; }
+    .kh { padding: 13px 20px 11px; font-size: 17px; }
+    .rt { font-size: 17px; } .rb { padding: 13px 20px 12px; }
+    .ms { padding: 15px 20px 16px; } .mg, .mf { font-size: 16px; } .mw { font-size: 15px; }
+    .mv table.fig { font-size: 14px; }
+  }
+  @media (min-width: 720px) {     /* 絞り込みと見方を横に並べる */
+    .tools { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .frow .sel { flex: none; } .frow .sel select { font-size: 15px; padding: 8px 26px 8px 14px; }
+    .vw { margin-top: 0; min-width: 260px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ri::after { transition: none; } }
+</style>
+</head>
+<body>
+<header class="cover">
+  <div class="wrap">
+    <div class="top"><a class="back" href="./">‹ 戻る</a></div>
+    <h1 class="disp"><span class="eb">Error Log</span>間違いノート</h1>
+    <section class="sum" id="sum" aria-label="ミスの数" hidden>
+      <div class="s30">この30日のミス<br><span class="sv"><b id="n30"></b>件</span><span class="sp" id="nPrev"></span></div>
+      <dl class="sl3"><dt>これまで</dt><dd><b id="nAll"></b>件</dd><dt>うちケアレスミス</dt><dd><b id="nCare"></b>件</dd>
+        <dt>2回以上のミス</dt><dd><b id="nRep"></b>つ</dd></dl>
+    </section>
+  </div>
+</header>
+<main class="wrap">
+  <div class="tools" id="tools" hidden>
+    <div class="frow">
+      <span class="sel"><select id="fSub" aria-label="科目"><option value="">全科目</option></select></span>
+      <span class="sel"><select id="fGrp" aria-label="種類"><option value="">全種類</option></select></span>
+      <span class="sel"><select id="fPer" aria-label="期間"><option value="">全期間</option><option value="30">この30日</option><option value="90">この90日</option></select></span>
+    </div>
+    <div class="vw" id="vw" role="group" aria-label="見方"><button type="button" data-v="rule" aria-pressed="true">防ぎ方</button><button
+      type="button" data-v="date" aria-pressed="false">ミスの記録</button></div>
+  </div>
+  <div id="list"></div>
+  <div class="empty" id="empty" hidden><b class="disp">まだ記録がありません</b>計算問題などで間違えたら、問題の番号と自分の計算（写真でも文でも）を Claude に送って、「間違いノートに入れて」と伝えてください。</div>
+
+</main>
+<script>
+  // 鍵付きの問題集：暗号にした中身（#enc）を、この端末に覚えた鍵か、合言葉から作った鍵で開いて #tree に入れる。
+  // 鍵はこのサイトで共通（合言葉は private のリポジトリの site_key.txt）。端末ごとに最初の1回だけ合言葉を入れる
+  async function unlockTree() {
+    var enc = document.getElementById("enc");
+    if (!enc) return;
+    var p = JSON.parse(enc.textContent), box = document.getElementById("lock"), KK = "kigyoho-site-key";
+    function bytes(t) { var b = atob(t), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+    function b64(u) { var t = ""; for (var i = 0; i < u.length; i++) t += String.fromCharCode(u[i]); return btoa(t); }
+    async function open(raw) {
+      try {
+        var key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+        return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(p.iv) }, key, bytes(p.ct)));
+      } catch (e) { return null; }
+    }
+    var saved = null;
+    try { saved = localStorage.getItem(KK); } catch (e) {}
+    var html = saved ? await open(bytes(saved)) : null;
+    if (html === null) {
+      var form = document.getElementById("lockForm"), inp = document.getElementById("lockPass"), msg = document.getElementById("lockMsg");
+      box.hidden = false;
+      html = await new Promise(function (done) {
+        form.addEventListener("submit", async function (e) {
+          e.preventDefault();
+          // 大文字・全角・空白・ハイフンの違いは気にしない（build.py の site_key と同じ）
+          var pass = inp.value.normalize("NFKC").toLowerCase().replace(/[\s\-\u2010-\u2015\u30fc]/g, "");
+          if (!pass) return;
+          msg.textContent = "確かめています…";
+          try {
+            var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
+            var raw = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256",
+              salt: new TextEncoder().encode(p.salt), iterations: p.iter }, base, 256));
+            var t = await open(raw);
+            if (t === null) { msg.textContent = "合言葉が違います"; return; }
+            try { localStorage.setItem(KK, b64(raw)); } catch (e2) {}
+            done(t);
+          } catch (e3) { msg.textContent = "この端末では開けませんでした（" + e3 + "）"; }
+        });
+        inp.focus();
+      });
+      box.hidden = true;
+    }
+    return html;
+  }
+(async function () {
+  var D = JSON.parse(await unlockTree() || "null"), $ = function (id) { return document.getElementById(id); };
+  if (!D) { $("empty").hidden = false; return; }
+  var reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function dayOf(d) {
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
+  function today() { return dayOf(new Date()); }
+  function addDays(s, n) { var p = s.split("-"); return dayOf(new Date(+p[0], +p[1] - 1, +p[2] + n)); }
+  function daysBetween(a, b) {    // a の日から b の日まで何日か
+    var p = a.split("-"), q = b.split("-");
+    return Math.round((new Date(+q[0], +q[1] - 1, +q[2]) - new Date(+p[0], +p[1] - 1, +p[2])) / 864e5);
+  }
+  // box をヌルッと開く・閉じる（高さ・上下の余白・透明度）。dur＝かける時間（なければ中身の高さから決める。0＝すぐ）。
+  // 動いている途中なら、そこから逆へ。かけた時間を返す（いっしょに動かすものを同じ時間で動かすため）
+  function slide(box, opening, dur) {
+    if (box._anim) { box._anim.cancel(); box._anim = null; box.style.overflow = ""; }
+    if (reduceMotion || !box.animate || dur === 0) { box.hidden = !opening; return 0; }
+    box.hidden = false;
+    var cs = getComputedStyle(box), h = box.offsetHeight;
+    var shut = { height: "0px", marginTop: "0px", marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 };
+    var full = { height: h + "px", marginTop: cs.marginTop, marginBottom: cs.marginBottom, paddingTop: cs.paddingTop,
+      paddingBottom: cs.paddingBottom, opacity: 1 };
+    if (!dur) { var ms = Math.min(620, 380 + h / 5); dur = opening ? ms : ms * 0.7; }
+    box.style.overflow = "hidden";
+    var an = box._anim = box.animate(opening ? [shut, full] : [full, shut], { duration: dur, easing: "cubic-bezier(.25, .8, .25, 1)" });
+    an.onfinish = function () {
+      if (box._anim !== an) return;
+      box._anim = null; box.style.overflow = "";
+      if (!opening) box.hidden = true;
+    };
+    return dur;
+  }
+  // D.misses＝ミス（d＝日付、s＝科目、q＝問題、t＝論点、r＝防ぎ方の id、x＝どう間違えたか、o＝正しくは、w＝原因）。新しい順に並べておく
+  var RULE = {}, GRP = {}, ORD = {}, no = 0;
+  D.rules.forEach(function (r) { RULE[r.id] = r; });
+  D.groups.forEach(function (g) { g[1].forEach(function (k) { GRP[k] = g[0]; ORD[k] = no++; }); });
+  D.misses.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : b.id - a.id; });
+  function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function kindOf(m) { return RULE[m.r].kind; }
+  function md(d) {                // 12/26（300日より前は年も付ける）
+    var p = d.split("-");
+    return (daysBetween(d, today()) > 300 ? p[0] + "/" : "") + (+p[1]) + "/" + (+p[2]);
+  }
+  function ago(d) { var n = daysBetween(d, today()); return n <= 0 ? "今日" : n === 1 ? "昨日" : n + "日前"; }
+  function since(n) { var t = addDays(today(), 1 - n); return function (m) { return m.d >= t; }; }   // 今日を入れて n 日のうちか
+  function byKey(list, key) {     // key ごとにまとめる（出てきた順）
+    var o = {}, ks = [];
+    list.forEach(function (m) { var k = key(m); if (!o[k]) { o[k] = []; ks.push(k); } o[k].push(m); });
+    return ks.map(function (k) { return { k: k, ms: o[k] }; });
+  }
+  function more(a, b) {           // 件数の多い順（同じなら、最後にしたのが新しい順）
+    return b.ms.length - a.ms.length || (a.ms[0].d < b.ms[0].d ? 1 : a.ms[0].d > b.ms[0].d ? -1 : 0);
+  }
+  // ---- 表紙の件数（絞り込みに関係なく、全部のミスで数える） ----
+  function cover() {
+    var all = D.misses, t30 = all.filter(since(30)).length, t60 = all.filter(since(60)).length, old = all[all.length - 1].d;
+    $("n30").textContent = t30;
+    // その前の30日と比べるのは、ノートを60日前には始めていたときだけ（始める前の日は記録がないので、「増えた」ように見えてしまう）。
+    // 始めた日＝ページを作った日（D.start）と、いちばん古いミスの日の、遅い方
+    $("nPrev").textContent = daysBetween(old > D.start ? old : D.start, today()) >= 59 ? "その前の30日は " + (t60 - t30) + "件" : "";
+    $("nAll").textContent = all.length;
+    $("nCare").textContent = all.filter(function (m) { return GRP[kindOf(m)] === D.groups[0][0]; }).length;
+    $("nRep").textContent = byKey(all, function (m) { return m.r; }).filter(function (g) { return g.ms.length > 1; }).length;
+    $("sum").hidden = $("tools").hidden = false;
+  }
+  // ---- 一覧 ----
+  function missHtml(m, day) {     // day＝日付も出す（防ぎ方ごとの一覧）
+    return '<div class="ms"><div class="mh">' + (day ? '<span class="md">' + md(m.d) + '</span>' : "") + '<span>' + esc(m.s) +
+      '</span><span class="mq">' + esc(m.q) + '</span>' + (m.t ? '<span>' + esc(m.t) + '</span>' : "") + '</div><div class="mg">' +
+      '<span class="mk x" role="img" aria-label="どう間違えたか">×</span><div class="mv mx">' + m.x + '</div>' +
+      '<span class="mk o" role="img" aria-label="正しくは">○</span><div class="mv mo">' + m.o + '</div>' +
+      (m.w ? '<div class="mv mw"><i>原因</i>' + m.w + '</div>' : "") + '</div></div>';
+  }
+  var total = {};                 // 防ぎ方ごとの回数（絞り込みに関係なく、全部のミスで）
+  D.misses.forEach(function (m) { total[m.r] = (total[m.r] || 0) + 1; });
+  function byRule(list) {         // 種類（多い順）→ 防ぎ方（多い順）。押すと、その防ぎ方のミスがヌルッと開く
+    var kinds = byKey(list, kindOf).sort(function (a, b) { return more(a, b) || ORD[a.k] - ORD[b.k]; });
+    return kinds.map(function (k) {
+      return '<section class="kc"><h2 class="kh"><span>' + esc(k.k) + '</span><span class="kn"><b>' + k.ms.length + '</b>件</span>' +
+        '<i style="width:' + k.ms.length / kinds[0].ms.length * 100 + '%"></i></h2>' +
+        byKey(k.ms, function (m) { return m.r; }).sort(more).map(function (g) {
+          var n = g.ms.length, subs = byKey(g.ms, function (m) { return m.s; }).map(function (x) { return esc(x.k); });
+          return '<div class="rule"><button type="button" class="rb" aria-expanded="false"><span class="rt">' + RULE[g.k].rule + '</span>' +
+            '<span class="rn' + (n > 1 ? " many" : "") + '"><b>' + n + '</b>回</span><span class="ri"><span>最後 ' + md(g.ms[0].d) + '（' +
+            ago(g.ms[0].d) + '）</span>' + (total[g.k] > n ? '<span>計' + total[g.k] + '回</span>' : "") + '<span>' + subs.join("・") +
+            '</span></span></button><div class="rl" hidden>' +
+            g.ms.map(function (m) { return missHtml(m, true); }).join("") + '</div></div>';
+        }).join("") + '</section>';
+    }).join("");
+  }
+  function byDate(list) {         // 日付（新しい順）→ ミス。防ぎ方も出す
+    var W = "日月火水木金土";
+    return byKey(list, function (m) { return m.d; }).map(function (g) {
+      var p = g.k.split("-");
+      return '<section><h2 class="dh">' + md(g.k) + '<small>（' + W.charAt(new Date(+p[0], +p[1] - 1, +p[2]).getDay()) + '）</small></h2>' +
+        g.ms.map(function (m) {
+          return '<div class="ms1">' + missHtml(m) + '<div class="mf"><i>防ぎ方</i>' + RULE[m.r].rule +
+            '<small>' + esc(kindOf(m)) + (total[m.r] > 1 ? "・計" + total[m.r] + "回" : "") + '</small></div></div>';
+        }).join("") + '</section>';
+    }).join("");
+  }
+  var sels = { fSub: $("fSub"), fGrp: $("fGrp"), fPer: $("fPer") }, view = "rule";
+  function option(sel, v) { var o = document.createElement("option"); o.value = o.textContent = v; sel.appendChild(o); }
+  D.subjects.forEach(function (s) { option(sels.fSub, s); });
+  D.groups.forEach(function (g) { option(sels.fGrp, g[0]); });
+  function render() {
+    var s = sels.fSub.value, g = sels.fGrp.value, per = +sels.fPer.value;
+    var list = D.misses.filter(function (m) { return (!s || m.s === s) && (!g || GRP[kindOf(m)] === g); });
+    if (per) list = list.filter(since(per));
+    Object.keys(sels).forEach(function (k) { sels[k].parentNode.classList.toggle("on", sels[k].value !== ""); });
+    document.querySelectorAll("#vw button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === view)); });
+    $("list").innerHTML = list.length ? (view === "rule" ? byRule(list) : byDate(list)) : '<p class="none">該当するミスはありません</p>';
+  }
+  Object.keys(sels).forEach(function (k) { sels[k].onchange = render; });
+  document.querySelectorAll("#vw button").forEach(function (b) { b.onclick = function () { view = b.dataset.v; render(); }; });
+  $("list").addEventListener("click", function (e) {
+    var b = e.target.closest(".rb");
+    if (!b) return;
+    var opening = b.getAttribute("aria-expanded") !== "true";
+    b.setAttribute("aria-expanded", String(opening));
+    slide(b.nextElementSibling, opening);
+  });
+  var shown = today();            // 件数・「〜日前」を出した日。開いたまま日付が変わったら、アプリに戻ったときに数え直す
+  function redraw() {
+    if (document.hidden || today() === shown) return;
+    shown = today(); cover(); render();
+  }
+  document.addEventListener("visibilitychange", redraw);
+  window.addEventListener("pageshow", redraw);
+  cover(); render();
+})();
+</script>
+<script>
+  var APP_VERSION = "880f13fca43c";
+  async function checkUpdate() {
+    try {
+      var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) return;
+      var m = (await r.text()).match(/APP_VERSION = "([0-9a-f]+)"/);
+      if (m && m[1] !== APP_VERSION && location.search.indexOf("v=" + m[1]) < 0)
+        location.replace(location.pathname + "?v=" + m[1] + location.hash);
+    } catch (e) {}
+  }
+  checkUpdate();
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) checkUpdate(); });
+</script>
+</body>
+</html>
