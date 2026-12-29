@@ -13,6 +13,13 @@ FONT = "Noto Sans CJK JP"
 #   role＝book（配られた問題集。問題文と答えをそのまま）／yoten（短答要点問題集。同じ科目の book の問題を全部解けるように作る）
 #   archive＝前に使っていた問題集。タブには出さず、その科目の部分のいちばん下に小さく出すだけ（ページ・PDF・記録はそのまま）
 SUBJECTS = [
+    # 財務会計論（理論。2026-12-29 から）：配られた短答問題集と、それを解くための短答要点問題集（要点問題集が一番上）
+    {"id": "fin-yoten", "tab": "fin", "name": "財務会計論", "en": "Financial Accounting", "set": "短答要点問題集", "set_en": "Key Points",
+     "short": "要点", "role": "yoten", "lock": True, "csv": "fin_yoten.csv", "page": "fin_yoten.html", "counts": "fin_yoten_counts.json",
+     "pdf": None, "ls": "kigyoho-fin-yoten", "cloud": "kigyoho:fin-yoten-marks", "backup": "kigyoho-fin-yoten-backup"},
+    {"id": "fin-tanto", "tab": "fin", "name": "財務会計論", "en": "Financial Accounting", "set": "短答問題集", "set_en": "Short-Answer Practice",
+     "short": "短答", "role": "book", "lock": True, "csv": "fin_tanto.csv", "page": "fin_tanto.html", "counts": "fin_tanto_counts.json",
+     "pdf": None, "ls": "kigyoho-fin-tanto", "cloud": "kigyoho:fin-tanto-marks", "backup": "kigyoho-fin-tanto-backup"},
     {"id": "mgmt", "tab": "mgmt", "name": "管理会計論", "en": "Management Accounting", "csv": "mgmt_questions.csv", "page": "mgmt.html",
      "counts": "mgmt_counts.json", "pdf": "管理会計論", "ls": "kigyoho-mgmt", "cloud": "kigyoho:mgmt-marks",
      "backup": "kigyoho-mgmt-backup"},
@@ -669,6 +676,11 @@ __BASE__
   .subj .ind { position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 999px; pointer-events: none;
     background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18);
     transition: transform .45s cubic-bezier(.25, .8, .25, 1), width .45s cubic-bezier(.25, .8, .25, 1); }
+  /* 科目が4つなので、狭い画面（iPhone）ではタブを表紙の幅いっぱいに並べ、左右の余白を詰める（文字も画面の幅に合わせて少し小さく） */
+  @media (max-width: 560px) {
+    .subj { display: flex; }
+    .subj button { flex: 1 1 auto; padding: 8px 4px; font-size: min(15px, 3.9vw); letter-spacing: .06em; }
+  }
   /* 切り替えた科目のタイトル・カードは、切り替えた向き（右の科目なら右）からふわっと出る */
   h1 .only { display: inline-block; }
   .sw-in { animation: swIn .5s cubic-bezier(.25, .8, .25, 1) both; }
@@ -1339,6 +1351,7 @@ __BACKCSS__
   h1 em { font-family: var(--serif-en); font-style: italic; font-weight: 500; font-size: 1.15em;
     letter-spacing: 0; margin-right: .08em; color: var(--gold-l); }
   h1 .eb { display: block; font-size: 15px; margin-bottom: 2px; }
+  h1 .nw { white-space: nowrap; }  /* 科目名が長くて1行に入らないときは、問題集の名前の前で折り返す（「財務会計論／短答要点問題集」） */
   .prog { margin-top: 16px; display: grid; grid-template-columns: 74px 1fr; grid-template-areas: "ring pm" "pa pa";
     gap: 14px 14px; align-items: center; padding: 14px 14px 12px; border-radius: 16px;
     background: rgba(255, 255, 255, .055); border: 1px solid rgba(220, 192, 138, .25); }
@@ -1595,7 +1608,7 @@ __LOCKCSS__
       <a class="back" href="./">‹ 戻る</a>
       <button id="setBtn" aria-label="設定"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
-    <h1 class="disp"><span class="eb">__EN__ · __SETEN__</span>__NAME__ __SETH__</h1>
+    <h1 class="disp"><span class="eb">__EN__ · __SETEN__</span>__NAME__ <span class="nw">__SETH__</span></h1>
     <section class="prog" aria-label="進み具合">
       <div class="ring" aria-hidden="true">
         <svg viewBox="0 0 64 64"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d9a3"/><stop offset="1" stop-color="#b98f4e"/></linearGradient></defs>

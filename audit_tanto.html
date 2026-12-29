@@ -63,6 +63,7 @@
   h1 em { font-family: var(--serif-en); font-style: italic; font-weight: 500; font-size: 1.15em;
     letter-spacing: 0; margin-right: .08em; color: var(--gold-l); }
   h1 .eb { display: block; font-size: 15px; margin-bottom: 2px; }
+  h1 .nw { white-space: nowrap; }  /* 科目名が長くて1行に入らないときは、問題集の名前の前で折り返す（「財務会計論／短答要点問題集」） */
   .prog { margin-top: 16px; display: grid; grid-template-columns: 74px 1fr; grid-template-areas: "ring pm" "pa pa";
     gap: 14px 14px; align-items: center; padding: 14px 14px 12px; border-radius: 16px;
     background: rgba(255, 255, 255, .055); border: 1px solid rgba(220, 192, 138, .25); }
@@ -336,7 +337,7 @@
       <a class="back" href="./">‹ 戻る</a>
       <button id="setBtn" aria-label="設定"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
-    <h1 class="disp"><span class="eb">Auditing · Short-Answer Practice</span>監査論 短答対策問題集</h1>
+    <h1 class="disp"><span class="eb">Auditing · Short-Answer Practice</span>監査論 <span class="nw">短答対策問題集</span></h1>
     <section class="prog" aria-label="進み具合">
       <div class="ring" aria-hidden="true">
         <svg viewBox="0 0 64 64"><defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d9a3"/><stop offset="1" stop-color="#b98f4e"/></linearGradient></defs>
@@ -1129,7 +1130,7 @@
 })();
 </script>
 <script>
-  var APP_VERSION = "212240d7375b";
+  var APP_VERSION = "0ff7aa4a1c45";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });

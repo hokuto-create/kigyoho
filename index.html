@@ -13,7 +13,7 @@
   // タイトルの文字（web確認問題の設定画面で選ぶ。この端末に保存）と、選んでいる科目を、描画の前に反映する
   // 科目：#sub=科目のid が付いていればそれ、なければこの端末で前に選んだ科目（最初は DEFAULT_SUB＝企業法）
   (function () {
-    var de = document.documentElement, ids = ["mgmt", "law", "audit"], def = "law", h = location.hash.match(/^#sub=(\w+)$/), sub = null;
+    var de = document.documentElement, ids = ["fin", "mgmt", "law", "audit"], def = "law", h = location.hash.match(/^#sub=(\w+)$/), sub = null;
     try { de.dataset.tf = localStorage.getItem("kigyoho-font-title") || "a"; sub = localStorage.getItem("kigyoho-subject"); }
     catch (e) { de.dataset.tf = "a"; }
     if (h) sub = h[1];
@@ -72,11 +72,19 @@
   .subj .ind { position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 999px; pointer-events: none;
     background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18);
     transition: transform .45s cubic-bezier(.25, .8, .25, 1), width .45s cubic-bezier(.25, .8, .25, 1); }
+  /* 科目が4つなので、狭い画面（iPhone）ではタブを表紙の幅いっぱいに並べ、左右の余白を詰める（文字も画面の幅に合わせて少し小さく） */
+  @media (max-width: 560px) {
+    .subj { display: flex; }
+    .subj button { flex: 1 1 auto; padding: 8px 4px; font-size: min(15px, 3.9vw); letter-spacing: .06em; }
+  }
   /* 切り替えた科目のタイトル・カードは、切り替えた向き（右の科目なら右）からふわっと出る */
   h1 .only { display: inline-block; }
   .sw-in { animation: swIn .5s cubic-bezier(.25, .8, .25, 1) both; }
   @keyframes swIn { from { opacity: 0; transform: translateX(var(--sw-dx, 0)); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .subj button, .subj .ind { transition: none; } .sw-in { animation: none; } }
+  html[data-sub="fin"] .only:not([data-sub="fin"]) { display: none; }
+  html[data-sub="fin"] .subj button[data-sub="fin"] { color: #1b2644; }
+  html[data-sub="fin"] .subj:not(.ready) button[data-sub="fin"] { background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
   html[data-sub="mgmt"] .only:not([data-sub="mgmt"]) { display: none; }
   html[data-sub="mgmt"] .subj button[data-sub="mgmt"] { color: #1b2644; }
   html[data-sub="mgmt"] .subj:not(.ready) button[data-sub="mgmt"] { background: linear-gradient(135deg, #efd8a2 0%, #d0a865 100%); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
@@ -208,13 +216,29 @@
 <body>
 <header class="cover">
   <div class="wrap">
-    <div class="top"><span class="eb only" data-sub="mgmt">Management Accounting</span><span class="eb only" data-sub="law">Corporate Law</span><span class="eb only" data-sub="audit">Auditing</span><span class="date" id="date"></span></div>
-    <h1 class="disp"><span class="only" data-sub="mgmt">管理会計論</span><span class="only" data-sub="law">企業法</span><span class="only" data-sub="audit">監査論</span><small><span class="only" data-sub="mgmt">web確認問題</span><span class="only" data-sub="law">問題集</span><span class="only" data-sub="audit">問題集</span></small></h1>
+    <div class="top"><span class="eb only" data-sub="fin">Financial Accounting</span><span class="eb only" data-sub="mgmt">Management Accounting</span><span class="eb only" data-sub="law">Corporate Law</span><span class="eb only" data-sub="audit">Auditing</span><span class="date" id="date"></span></div>
+    <h1 class="disp"><span class="only" data-sub="fin">財務会計論</span><span class="only" data-sub="mgmt">管理会計論</span><span class="only" data-sub="law">企業法</span><span class="only" data-sub="audit">監査論</span><small><span class="only" data-sub="fin">問題集</span><span class="only" data-sub="mgmt">web確認問題</span><span class="only" data-sub="law">問題集</span><span class="only" data-sub="audit">問題集</span></small></h1>
     <div class="ldr"><p class="lead">公認会計士試験</p><a class="mnl" data-fresh href="miss.html"><span class="disp">間違いノート</span><b>4</b></a></div>
-    <nav class="subj" aria-label="科目"><button class="disp" data-sub="mgmt">管理会計論<span class="bd" hidden></span></button><button class="disp" data-sub="law">企業法<span class="bd" hidden></span></button><button class="disp" data-sub="audit">監査論<span class="bd" hidden></span></button></nav>
+    <nav class="subj" aria-label="科目"><button class="disp" data-sub="fin">財務会計論<span class="bd" hidden></span></button><button class="disp" data-sub="mgmt">管理会計論<span class="bd" hidden></span></button><button class="disp" data-sub="law">企業法<span class="bd" hidden></span></button><button class="disp" data-sub="audit">監査論<span class="bd" hidden></span></button></nav>
   </div>
 </header>
 <main class="wrap">
+<section class="only multi" data-sub="fin">
+  <div class="setc" data-q="" data-cloud="kigyoho:fin-yoten-marks" data-marks="kigyoho-fin-yoten-toc-marks">
+    <a class="sm" data-fresh data-les="" href="fin_yoten.html"><span class="fe">Key Points</span><span class="ft disp">短答要点問題集</span><span class="fd">問題集を解くための要点。1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
+    <a class="st" data-fresh data-les="" data-f="today" href="fin_yoten.html"><span class="stl">今日の復習</span><span class="stn"><b>–</b>問</span><span class="stw"></span></a>
+  </div>
+  <div class="setc" data-q="" data-cloud="kigyoho:fin-tanto-marks" data-marks="kigyoho-fin-tanto-toc-marks">
+    <a class="sm" data-fresh data-les="" href="fin_tanto.html"><span class="fe">Short-Answer Practice</span><span class="ft disp">短答問題集</span><span class="fd">配られた問題集。1問ずつ解いて、○×で復習</span><span class="fn"><b>0</b>問</span></a>
+    <a class="st" data-fresh data-les="" data-f="today" href="fin_tanto.html"><span class="stl">今日の復習</span><span class="stn"><b>–</b>問</span><span class="stw"></span></a>
+  </div>
+  <div class="rv">
+    <div class="rvt"><span class="rl">今日の合計</span><span class="rn"><b>–</b>問</span><span class="rw"></span></div>
+    <div class="fcw"><div class="fch">これから7日間</div><div class="fc" role="list" aria-label="これから7日間の復習の数"></div></div>
+  </div>
+  <h2 class="lh"><span class="eb">Lessons</span><span class="disp">授業の回</span><small>選ぶとその回の問題が開きます</small></h2>
+  <p class="empty">まだ問題がありません</p>
+</section>
 <section class="only" data-sub="mgmt" data-counts="mgmt_counts.json" data-cloud="kigyoho:mgmt-marks" data-marks="kigyoho-mgmt-toc-marks" data-q="ed03fa09 2b975840 81e7ea01 87eaec06 34482abb a60e98f2 75e90b44 630025bf 8ba85ad2 317880a8 76f47b40 ab829a72 d04d662f db9d9df0 760e18ff 54c81030 edbf51ef 98d34eba a9f1a79f 31ac490c f56097fa 7ace9269 423ccb5e 6928c0ad 93fd9bce 9e8a9e06 e2557713 d5e2380c 34b1fc8e e1452256 e84fed3c f8fb5d11 cd62ad31 705a2d92 d4135ce9 bda58d31 94be5348 0bcca6a5 556c2465 64e4a5b8 106839f1 43e44296 599a3bf8 ffd14ef5 783d715c f6a92a8d 20b435c6 442381f0 6751fa9f 71dc2655 f3062f01 6b8dc2a1 00104a42 c5168ecd 7deda2a7 fb1147e1 feda7386 b8d22840 cff0dac8 b9b8f0a0 46140039 6e3fedcf ecc11961 c952b832 b792e4b9 37b46d7c ebc4554f 3bcc18a1 4f623975 659d364d e3732686 9ca8ad7c a9649877 a2970a4c 97662b7f 733c25bc 458d1738 d18c6d8e 2b937ecf 413b2ea8 18cfa6c2 03ff3dbb 172115ee a8215f1f 7357b20e 0fe05de9 1f02109a c4fa705e 79534615 1ebe394f 5b117cd0 fe93a4f7">
   <a class="feat" data-fresh data-les="" href="mgmt.html"><span class="fe">Web Review</span><span class="ft disp">管理会計論 <span class="nw"><em>web</em>確認問題</span></span><span class="fd">1問ずつ答えを開いて、○×で復習</span><span class="fn"><b>92</b>問</span></a>
   <div class="rv">
@@ -297,7 +321,7 @@
   // 金の下地（.ind）がヌルッと滑って選んだ科目に移り、その科目のタイトル・カードは切り替えた向きからふわっと出る
   //（「視差効果を減らす」がオンの端末ではすぐ切り替わる）
   (function () {
-    var de = document.documentElement, nav = document.querySelector(".subj"), ids = ["mgmt", "law", "audit"];
+    var de = document.documentElement, nav = document.querySelector(".subj"), ids = ["fin", "mgmt", "law", "audit"];
     var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     var ind = document.createElement("span");
     ind.className = "ind";
@@ -589,7 +613,7 @@
   window.addEventListener("pageshow", function (e) { if (e.persisted) refreshReviews(); });
 </script>
 <script>
-  var APP_VERSION = "c513a5cb159b";
+  var APP_VERSION = "a0cee72936ee";
   async function checkUpdate() {
     try {
       var r = await fetch(location.pathname + "?t=" + Date.now(), { cache: "no-store" });
